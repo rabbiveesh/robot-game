@@ -223,7 +223,8 @@ fn run_frame(
     let Ok(window) = window.single() else { return };
     let screen = screen_of(window);
     game.step(&input.0, time.delta_secs(), screen);
-    music.sync(game.music(), crate::settings::music_enabled());
+    let counts = game.take_score_notes();
+    music.sync(game.music_cue(), &counts, crate::settings::music_enabled());
     draw::begin_frame(screen, time.elapsed_secs_f64());
     game.render(screen, &input.0);
     *views = game.ui_views(screen);

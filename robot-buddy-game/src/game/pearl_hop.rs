@@ -288,6 +288,7 @@ impl Game {
             while a.counted < reached {
                 audio::tts::speak("Shelly", &(t.landings[a.counted]).to_string());
                 a.counted += 1;
+                self.score_notes.push(a.counted as u32);
             }
         }
 
@@ -296,6 +297,7 @@ impl Game {
         while a.tally_spoken < s.tallied() {
             a.tally_spoken += 1;
             audio::tts::speak("Shelly", &a.tally_spoken.to_string());
+            self.score_notes.push(a.tally_spoken as u32);
         }
 
         let after = s.phase;
