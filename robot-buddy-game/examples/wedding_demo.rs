@@ -22,7 +22,7 @@ use robot_buddy_domain::logic::dance::DancePhase;
 use robot_buddy_game::draw::{draw_rectangle, draw_text, measure_text, Color};
 use robot_buddy_game::game::GameState;
 use robot_buddy_game::input::{FrameInput, KeyCode};
-use robot_buddy_game::npc::{self as npc_mod, NpcKind};
+use robot_buddy_game::npc as npc_mod;
 use robot_buddy_game::tilemap::Map;
 use robot_buddy_game::ui::dance::DanceId;
 use robot_buddy_game::ui::UiAction;

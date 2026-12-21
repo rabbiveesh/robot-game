@@ -233,6 +233,11 @@ pub struct FloorLayout {
     pub tiles: bool,
     /// How big the dancers are drawn (1 = a world tile).
     pub scale: f32,
+    /// The back row (the couple's arch and the guests): the top of their
+    /// sprites, and how big they're drawn. They stand just above the
+    /// dancers' heads, so nobody overlaps.
+    pub back_top: f32,
+    pub back_scale: f32,
 }
 
 impl FloorLayout {
@@ -247,14 +252,17 @@ pub fn floor_layout(round: &DanceRound, w: f32, h: f32) -> FloorLayout {
     let step = ((w - margin * 2.0) / n).max(1.0);
     let tiles = round.floor <= 20;
     let bottom = h - 6.0;
-    let depth = if tiles { step.clamp(18.0, 56.0) } else { 34.0 };
+    let depth = if tiles { (step * 0.9).clamp(18.0, 60.0) } else { 34.0 };
     let top = bottom - depth;
-    // Dancers stand on the floor; on a tile floor about one tile wide, on a
-    // number line a fixed, readable size, never taller than the room.
-    let room = (top - 20.0).max(30.0);
-    let want = if tiles { (step * 1.25 / 48.0).clamp(0.7, 2.2) } else { 1.4 };
-    let scale = want.min(room * 0.62 / 48.0).max(0.5);
-    FloorLayout { x0: margin + step / 2.0, step, top, bottom, tiles, scale }
+    // Dancers stand on the floor, as big as the room allows: on a tile floor
+    // up to about one and a half tiles wide. The back row stands above them
+    // at three quarters the size, under the string lights.
+    let room = (top - 30.0).max(40.0);
+    let want = if tiles { (step * 1.5 / 48.0).clamp(1.4, 2.8) } else { 2.0 };
+    let scale = want.min(room / (48.0 * 1.85)).max(0.5);
+    let back_scale = scale * 0.75;
+    let back_top = top - 48.0 * scale * 0.85 - 48.0 * back_scale;
+    FloorLayout { x0: margin + step / 2.0, step, top, bottom, tiles, scale, back_top, back_scale }
 }
 
 /// Party colours, for the floor lights and the bunting.
@@ -284,11 +292,11 @@ pub fn draw_art(v: &DanceView, w: f32, h: f32, time: f32) {
     // The couple under their arch at the back, the guests either side, all
     // bobbing to the music. They clap when you land on your partner.
     let won = s.phase == DancePhase::Won;
-    let back = (l.top - 18.0).max(40.0);
-    let gs = (l.scale * 0.8).clamp(0.6, 1.3);
+    let back = l.back_top;
+    let gs = l.back_scale;
     let mid = w / 2.0;
     let arch_w = 120.0 * gs;
-    draw_arch(mid, back, arch_w, 70.0 * gs, time);
+    draw_arch(mid, back + 44.0 * gs, arch_w, 64.0 * gs, time);
     let couple = [(Partner::Sprocket, mid - 26.0 * gs), (Partner::Rivet, mid + 26.0 * gs)];
     for (who, x) in couple {
         if who == r.partner {
@@ -358,12 +366,7 @@ pub fn draw_art(v: &DanceView, w: f32, h: f32, time: f32) {
     let partner_hop = if won { ((time * 9.0).sin()).abs() * 10.0 } else if reach { 3.0 } else { 0.0 };
     draw_partner(r.partner, px_, feet - 48.0 * ds - partner_hop, ds, time, won);
     if !r.numbered(r.target) {
-        let tag = r.target.to_string();
-        let ty = feet - 48.0 * ds - 14.0;
-        let tw = measure_text(&tag, None, 20, 1.0).width;
-        draw_rectangle(px_ - tw / 2.0 - 5.0, ty - 18.0, tw + 10.0, 22.0, CREAM);
-        draw_rectangle_lines(px_ - tw / 2.0 - 5.0, ty - 18.0, tw + 10.0, 22.0, 2.0, GOLD);
-        draw_text(&tag, px_ - tw / 2.0, ty - 1.0, 20.0, INK);
+        tag(&r.target.to_string(), px_ + 22.0 * ds, feet - 26.0 * ds, false);
     }
 
     // The hero: a hop each step (a big arc for a jump), a spin on the win.
@@ -393,11 +396,15 @@ pub fn draw_art(v: &DanceView, w: f32, h: f32, time: f32) {
             arc(l.x(a), l.x(b), (l.top + l.bottom) / 2.0 - 6.0, 26.0, GOLD);
         }
     }
+    // Where you stand, when the floor doesn't say.
+    if s.phase == DancePhase::Choosing && !r.numbered(s.at) {
+        tag(&s.at.to_string(), hx - 20.0 * ds, feet - 26.0 * ds, true);
+    }
     at_scale(hx, feet - 48.0 * ds - hop, ds, || {
         if v.girl {
-            crate::sprites::player::draw_player_girl(-24.0, 0.0, dir, frame, time);
+            crate::sprites::player::draw_player_girl(0.0, 0.0, dir, frame, time);
         } else {
-            crate::sprites::player::draw_player_boy(-24.0, 0.0, dir, frame, time);
+            crate::sprites::player::draw_player_boy(0.0, 0.0, dir, frame, time);
         }
     });
 
@@ -461,8 +468,8 @@ fn draw_partner(who: Partner, x: f32, y: f32, s: f32, time: f32, party: bool) {
 fn draw_arch(cx: f32, foot: f32, w: f32, h: f32, time: f32) {
     let post = Color::new(0.95, 0.92, 0.85, 1.0);
     let top = foot - h;
-    draw_rectangle(cx - w / 2.0 - 3.0, top + h * 0.3, 6.0, h * 0.7 + 48.0 * 0.3, post);
-    draw_rectangle(cx + w / 2.0 - 3.0, top + h * 0.3, 6.0, h * 0.7 + 48.0 * 0.3, post);
+    draw_rectangle(cx - w / 2.0 - 3.0, top + h * 0.3, 6.0, h * 0.7, post);
+    draw_rectangle(cx + w / 2.0 - 3.0, top + h * 0.3, 6.0, h * 0.7, post);
     for i in 0..=16 {
         let u = i as f32 / 16.0;
         let a = std::f32::consts::PI * (1.0 - u);
@@ -473,6 +480,16 @@ fn draw_arch(cx: f32, foot: f32, w: f32, h: f32, time: f32) {
         draw_circle(x, y, r + 1.0, Color::new(0.2, 0.45, 0.25, 1.0));
         draw_circle(x, y, r, c);
     }
+}
+
+/// A number in a cream box beside a dancer, at (x, y): to its right, or
+/// (`left`) ending at x.
+fn tag(text: &str, x: f32, y: f32, left: bool) {
+    let tw = measure_text(text, None, 20, 1.0).width;
+    let bx = if left { x - tw - 10.0 } else { x };
+    draw_rectangle(bx, y - 18.0, tw + 10.0, 22.0, CREAM);
+    draw_rectangle_lines(bx, y - 18.0, tw + 10.0, 22.0, 2.0, GOLD);
+    draw_text(text, bx + 5.0, y - 1.0, 20.0, INK);
 }
 
 /// A dotted arc from x0 to x1 at height y: one jump.
@@ -512,7 +529,8 @@ mod tests {
                 let l = floor_layout(&r, w, h);
                 assert!(l.x(0.0) - l.step / 2.0 >= 0.0 && l.x(r.floor as f32) + l.step / 2.0 <= w, "{r:?} in {w}x{h}: {l:?}");
                 assert!(l.top > 0.0 && l.bottom <= h, "{l:?}");
-                assert!(l.top - 48.0 * l.scale > 0.0, "the dancers stand in the room: {l:?}");
+                assert!(l.back_top > 20.0, "the back row stands under the lights: {l:?}");
+                assert!(l.back_top + 48.0 * l.back_scale <= l.top - 48.0 * l.scale * 0.6, "the back row stands behind the dancers: {l:?}");
             }
         }
     }
