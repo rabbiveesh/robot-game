@@ -57,6 +57,7 @@ robot-buddy-domain/              # Pure Rust domain (no browser deps)
                                  #    buddy leaves the kid and stays with that buddy)
                                  #   (shop = two counters: Bolt takes Dum Dums, Hermie in the
                                  #    trench takes pearls + runs a 3:1 trade desk)
+                                 #   (toffee = caught at the wedding; Sparky swaps each for a Dum Dum)
     logic/                       # Puzzle + manipulative reducers (see ADR-003):
                                  #   kenken, patterns, balance, sudoku, shooter,
                                  #   manipulate_concrete, number_line, base_ten,
@@ -65,6 +66,8 @@ robot-buddy-domain/              # Pure Rust domain (no browser deps)
                                  #   skip-count, X hops = divide, growing with the band)
                                  #   socks (Sockbot's Sock Shop in Robot Land: pairs of socks
                                  #   for robots' feet: odd/even, doubling, halving, by band)
+                                 #   dance (the Robot Land wedding: steps to your partner on a
+                                 #   number-line dance floor: count, gap, tens, jumps, by band)
     quest/                       # Quest data model + step reducer + micro-quest gen
     world/                       # movement resolver, random encounters
     text/                        # voice_parser (spoken-number → integer)
@@ -93,7 +96,7 @@ robot-buddy-game/                # Bevy game (depends on domain)
                                  #   swag (cosmetics, per-body fit),
                                  #   attract (the "game here!" beacon over minigame hosts),
                                  #   dressed (THE way a character is drawn: body + swag, posed)
-    ui/                          # challenge, concrete (hands-on "Show me" workspace), descent, dialogue, hud, interaction_menu, pearl_hop, shop, socks, swag, swatches, title_screen, settings_overlay, visuals
+    ui/                          # challenge, concrete (hands-on "Show me" workspace), dance, descent, dialogue, hud, interaction_menu, pearl_hop, shop, socks, swag, swatches, title_screen, settings_overlay, visuals
                                  #   Panels are Bevy UI (ADR-006): Game::ui_views → UiViews (views.rs)
                                  #   → each panel's bundle; taps come back as UiAction in FrameInput
       kit.rs                     # Panel trait, taps, Shrink (text that fits), art slots, scroll lists
