@@ -76,6 +76,13 @@ pub struct FrameInput {
     /// Left button (or finger) came up this frame — where a drag drops.
     pub mouse_released: bool,
     pub chars_typed: Vec<char>,
+    /// The whole text in the on-screen [`TextField`] after the player edited
+    /// it this frame. Phones type here: their keyboard only opens for a real
+    /// text input, which the web build lays over the field (see `web.rs`).
+    pub text_edit: Option<String>,
+    /// Enter pressed inside that text input ("Go" on a phone keyboard).
+    /// Counts as [`KeyCode::Enter`] in [`FrameInput::pressed`].
+    pub text_submit: bool,
     /// The panel button tapped this frame, if any. Bevy UI hit-tests the
     /// nodes it drew; the game only ever sees which button it was.
     pub ui_press: Option<UiAction>,
@@ -96,6 +103,9 @@ impl FrameInput {
     }
 
     pub fn pressed(&self, k: KeyCode) -> bool {
+        if k == KeyCode::Enter && self.text_submit {
+            return true;
+        }
         self.keys_pressed.contains(&k)
     }
 
@@ -176,4 +186,29 @@ impl FrameInput {
         self.chars_typed.push(c);
         self
     }
+
+    /// The player left `text` in the on-screen text field (a phone keyboard).
+    pub fn with_text_edit(mut self, text: &str) -> Self {
+        self.text_edit = Some(text.into());
+        self
+    }
+
+    /// "Go" / Enter pressed on the on-screen text field.
+    pub fn with_text_submit(mut self) -> Self {
+        self.text_submit = true;
+        self
+    }
+}
+
+/// A box on screen the player types into. The game draws it; the web build
+/// lays a real (see-through) text input over `rect`, so tapping the box opens
+/// a phone's keyboard, and edits come back as [`FrameInput::text_edit`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextField {
+    /// `(x, y, w, h)` in logical pixels.
+    pub rect: (f32, f32, f32, f32),
+    /// What the game holds now; the input is kept in step with it.
+    pub value: String,
+    /// Longest text the field takes, in characters.
+    pub max_chars: usize,
 }

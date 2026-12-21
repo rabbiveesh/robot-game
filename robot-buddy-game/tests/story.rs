@@ -28,6 +28,39 @@ fn new_game_form_takes_name_and_starts_intake() {
 }
 
 #[test]
+fn a_phone_keyboard_types_the_name_and_go_starts_the_adventure() {
+    let mut h = Harness::new(42);
+    assert!(h.game.text_field(common::SCREEN).is_none(), "no text box on the title screen");
+    h.press(KeyCode::Key1);
+    assert_eq!(h.game.state, GameState::NewGame);
+
+    // The box a phone's keyboard types into sits where the name is drawn.
+    let field = h.game.text_field(common::SCREEN).expect("the name box takes a phone keyboard");
+    assert!(field.value.is_empty());
+
+    h.type_on_phone("Zoë");
+    assert_eq!(h.game.text_field(common::SCREEN).unwrap().value, "Zoë");
+
+    // A keyboard's backspace (or autocorrect) hands back the shorter text.
+    h.step(&FrameInput::empty().with_text_edit("Zo"));
+    h.type_on_phone("e 🚀");
+    assert_eq!(h.game.text_field(common::SCREEN).unwrap().value, "Zoe ", "emoji can't be drawn, so it's left out");
+
+    h.press_go_on_phone();
+    assert_eq!(h.game.state, GameState::Intake);
+    assert!(h.game.text_field(common::SCREEN).is_none(), "the keyboard's box goes with the form");
+}
+
+#[test]
+fn a_pasted_name_is_cut_to_what_the_form_takes() {
+    let mut h = Harness::new(42);
+    h.press(KeyCode::Key1);
+    h.step(&FrameInput::empty().with_text_edit("Maximilianus Bartholomew"));
+    let field = h.game.text_field(common::SCREEN).unwrap();
+    assert_eq!(field.value.chars().count(), field.max_chars);
+}
+
+#[test]
 fn full_intake_lands_in_playing_with_completed_profile() {
     let mut h = Harness::new(42);
     h.start_new_game("Test");

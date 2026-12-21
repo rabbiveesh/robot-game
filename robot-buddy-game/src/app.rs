@@ -7,6 +7,7 @@
 //!   + the panel tapped                    Game::render ──► draw::Cmd list ──► paint: ShapePainter
 //!   + art slot sizes                                                             + pooled Text2d
 //!                                         Game::ui_views ──► UiViews ──► panels (Bevy UI, ui::kit)
+//!   + text typed in the web text input ◄── Game::text_field ──► web.rs lays an <input> over it
 //! ```
 //!
 //! `Game` holds `Rc`s (the save backend), so it lives as a non-send
@@ -186,6 +187,10 @@ fn capture(
         input.mouse_pos = (t.position().x, t.position().y);
         input.mouse_released = true;
     }
+    #[cfg(target_arch = "wasm32")]
+    {
+        (input.text_edit, input.text_submit) = crate::web::text_field_take();
+    }
     input.now = wall_clock();
     crate::trace::next_frame();
     if crate::trace::enabled() {
@@ -222,6 +227,9 @@ fn run_frame(
     *views = game.ui_views(screen);
     views.draw_all_art(&input.0.art);
     list.0 = draw::take_commands();
+    // A phone keyboard needs a real text input to open; lay one over the box.
+    #[cfg(target_arch = "wasm32")]
+    crate::web::text_field_sync(game.text_field(screen).as_ref(), screen);
 }
 
 /// Painter's order: each command sits a hair in front of the one before.

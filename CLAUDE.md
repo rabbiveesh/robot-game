@@ -85,7 +85,8 @@ robot-buddy-game/                # Bevy game (depends on domain)
     game/                        # Game struct + step (pure logic) + render (records draws) + GameEvent
     input.rs                     # FrameInput — single input boundary (+ the game's KeyCode)
     trace.rs                     # opt-in input trace (ROBOT_TRACE=1): per-frame input, drag decisions
-    web.rs                       # browser APIs via web-sys: localStorage, speech, download, clock
+    web.rs                       # browser APIs via web-sys: localStorage, speech, download, clock,
+                                 #   the see-through <input> over a text box (phone keyboards)
     save.rs                      # SaveBackend trait + LocalStorageBackend (prod) + InMemoryBackend (tests)
     tilemap.rs, npc.rs, session.rs, settings.rs
     sprites/                     # player, robot, npcs, robots (Robot Land's broken residents),
