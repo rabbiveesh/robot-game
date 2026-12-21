@@ -33,6 +33,10 @@ pub struct PlayerState {
     /// puts the "Give Swag" option on the menu.
     #[serde(default)]
     pub swag_worn: u32,
+    /// Toffees caught at the wedding. Any at all, and Sparky's menu offers
+    /// "Give Toffee".
+    #[serde(default)]
+    pub toffees: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -67,6 +71,16 @@ pub fn get_interaction_options(npc: &NpcInfo, player_state: &PlayerState) -> Vec
         options.push(InteractionOption {
             option_type: "swag".into(),
             label: "Give Swag".into(),
+            key,
+        });
+    }
+
+    // Sparky trades a Dum Dum for a toffee.
+    if player_state.toffees > 0 && super::toffee::takes_toffee(&npc.id) {
+        let key = (options.len() + 1).to_string();
+        options.push(InteractionOption {
+            option_type: "toffee".into(),
+            label: "Give Toffee".into(),
             key,
         });
     }
@@ -134,10 +148,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn sparky_takes_toffees_and_nobody_else_does() {
+        let npc = |id: &str| NpcInfo { id: id.into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None };
+        let rich = PlayerState { dum_dums: 0, swag_worn: 0, toffees: 2 };
+        let has = |n: &NpcInfo, p: &PlayerState| get_interaction_options(n, p).iter().any(|o| o.option_type == "toffee");
+        assert!(has(&npc("sparky"), &rich));
+        assert!(!has(&npc("sock_bot"), &rich));
+        assert!(!has(&npc("sparky"), &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 }));
+    }
+
+    #[test]
     fn always_includes_talk() {
         let opts = get_interaction_options(
             &NpcInfo { id: "robot".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert_eq!(opts[0].option_type, "talk");
     }
@@ -146,7 +170,7 @@ mod tests {
     fn includes_give_when_has_dum_dums() {
         let opts = get_interaction_options(
             &NpcInfo { id: "robot".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 3, swag_worn: 0 },
+            &PlayerState { dum_dums: 3, swag_worn: 0, toffees: 0 },
         );
         assert_eq!(opts.len(), 2);
         assert_eq!(opts[1].option_type, "give");
@@ -156,7 +180,7 @@ mod tests {
     fn excludes_give_when_zero_dum_dums() {
         let opts = get_interaction_options(
             &NpcInfo { id: "robot".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert_eq!(opts.len(), 1);
     }
@@ -165,7 +189,7 @@ mod tests {
     fn excludes_give_when_cant_receive() {
         let opts = get_interaction_options(
             &NpcInfo { id: "chest".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 5, swag_worn: 0 },
+            &PlayerState { dum_dums: 5, swag_worn: 0, toffees: 0 },
         );
         assert_eq!(opts.len(), 1);
     }
@@ -174,7 +198,7 @@ mod tests {
     fn includes_puzzle_when_npc_is_puzzler() {
         let opts = get_interaction_options(
             &NpcInfo { id: "sage".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: Some(true), runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert!(opts.iter().any(|o| o.option_type == "puzzle"),
             "puzzler NPCs should expose a 'puzzle' option, got: {:?}",
@@ -185,7 +209,7 @@ mod tests {
     fn includes_pattern_when_npc_is_puzzler() {
         let opts = get_interaction_options(
             &NpcInfo { id: "sage".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: Some(true), runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert!(opts.iter().any(|o| o.option_type == "pattern"),
             "puzzler NPCs should expose a 'pattern' option, got: {:?}",
@@ -196,7 +220,7 @@ mod tests {
     fn non_puzzler_has_no_pattern_option() {
         let opts = get_interaction_options(
             &NpcInfo { id: "robot".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: Some(false), runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert!(!opts.iter().any(|o| o.option_type == "pattern"));
     }
@@ -205,7 +229,7 @@ mod tests {
     fn includes_swag_when_wearing_something_giftable() {
         let opts = get_interaction_options(
             &NpcInfo { id: "dolphin".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 2 },
+            &PlayerState { dum_dums: 0, swag_worn: 2, toffees: 0 },
         );
         assert!(opts.iter().any(|o| o.option_type == "swag"),
             "wearing swag should offer to hand it over, got: {:?}",
@@ -216,7 +240,7 @@ mod tests {
     fn excludes_swag_when_wearing_nothing() {
         let opts = get_interaction_options(
             &NpcInfo { id: "dolphin".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert!(!opts.iter().any(|o| o.option_type == "swag"));
     }
@@ -225,7 +249,7 @@ mod tests {
     fn excludes_swag_for_someone_who_takes_no_gifts() {
         let opts = get_interaction_options(
             &NpcInfo { id: "chest".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: None, runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 5, swag_worn: 3 },
+            &PlayerState { dum_dums: 5, swag_worn: 3, toffees: 0 },
         );
         assert!(!opts.iter().any(|o| o.option_type == "swag"));
     }
@@ -243,7 +267,7 @@ mod tests {
                 runs_dive: Some(true),
                 wears_color_change: None,
             },
-            &PlayerState { dum_dums: 4, swag_worn: 1 },
+            &PlayerState { dum_dums: 4, swag_worn: 1, toffees: 0 },
         );
         let kinds: Vec<&str> = opts.iter().map(|o| o.option_type.as_str()).collect();
         assert!(kinds.contains(&"dive"), "she has to offer the way down: {kinds:?}");
@@ -262,7 +286,7 @@ mod tests {
             id: "kid_1".into(), can_receive_gifts: None, has_shop: None, is_puzzler: None,
             runs_dive: None, wears_color_change: Some(wears),
         };
-        let kid = PlayerState { dum_dums: 0, swag_worn: 0 };
+        let kid = PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 };
         let opts = get_interaction_options(&buddy(true), &kid);
         let recolor = opts.iter().find(|o| o.option_type == "recolor").expect("Tali in Color Change gets a new colour");
         assert_eq!(recolor.label, "New color?");
@@ -274,7 +298,7 @@ mod tests {
     fn includes_balance_when_npc_is_puzzler() {
         let opts = get_interaction_options(
             &NpcInfo { id: "sage".into(), can_receive_gifts: Some(false), has_shop: None, is_puzzler: Some(true), runs_dive: None, wears_color_change: None },
-            &PlayerState { dum_dums: 0, swag_worn: 0 },
+            &PlayerState { dum_dums: 0, swag_worn: 0, toffees: 0 },
         );
         assert!(opts.iter().any(|o| o.option_type == "balance"),
             "puzzler NPCs should expose a 'balance' option, got: {:?}",

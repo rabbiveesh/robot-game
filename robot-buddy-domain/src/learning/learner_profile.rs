@@ -47,6 +47,11 @@ pub struct LearnerProfile {
     /// Sockbot's Sock Shop. Its own axis, like skip counting.
     #[serde(default = "default_logic_confidence")]
     pub pairs_confidence: f64,
+    /// Running confidence in distances on a number line (counting on, the
+    /// gap between two numbers, how many jumps), from the wedding dance.
+    /// Its own axis, like skip counting.
+    #[serde(default = "default_logic_confidence")]
+    pub distance_confidence: f64,
 }
 
 fn default_kenken_level() -> u8 { 2 }
@@ -85,6 +90,7 @@ impl LearnerProfile {
             kenken_intro_seen: false,
             skip_count_confidence: default_logic_confidence(),
             pairs_confidence: default_logic_confidence(),
+            distance_confidence: default_logic_confidence(),
         }
     }
 }
@@ -159,6 +165,14 @@ pub enum LearnerEvent {
     /// of pairs? Every hand-over counts, like a Pearl Hop toss.
     #[serde(rename = "PAIRS_ATTEMPTED")]
     PairsAttempted {
+        correct: bool,
+        #[serde(default)]
+        response_time_ms: Option<f64>,
+    },
+    /// One dance at the wedding: did the steps picked land on the partner?
+    /// Every dance counts, like a Pearl Hop toss.
+    #[serde(rename = "DISTANCE_ATTEMPTED")]
+    DistanceAttempted {
         correct: bool,
         #[serde(default)]
         response_time_ms: Option<f64>,
@@ -464,6 +478,16 @@ pub fn learner_reducer(state: LearnerProfile, event: LearnerEvent) -> LearnerPro
                 ..state
             }
         }
+
+        // So is a distance on the dance floor: never the band, the window or
+        // the per-operation stats.
+        LearnerEvent::DistanceAttempted { correct, response_time_ms: _ } => {
+            let step = if correct { 0.05 } else { -0.05 };
+            LearnerProfile {
+                distance_confidence: (state.distance_confidence + step).clamp(0.0, 1.0),
+                ..state
+            }
+        }
     }
 }
 
@@ -642,6 +666,25 @@ mod tests {
         assert_eq!(s.math_band, 4, "a run of misses never drops the band");
         assert!(s.rolling_window.entries.is_empty(), "nor enters the window the band is judged by");
         assert_eq!(serde_json::to_value(&s.operation_stats).unwrap(), serde_json::to_value(&before.operation_stats).unwrap());
+    }
+
+    #[test]
+    fn missed_dances_lower_only_distance() {
+        let mut s = LearnerProfile::new();
+        s.math_band = 3;
+        let before = s.clone();
+        for _ in 0..6 {
+            s = learner_reducer(s, LearnerEvent::DistanceAttempted { correct: false, response_time_ms: None });
+        }
+        assert!(s.distance_confidence < before.distance_confidence);
+        assert_eq!(s.pairs_confidence, before.pairs_confidence);
+        assert_eq!(s.math_band, 3, "a run of misses never drops the band");
+        assert!(s.rolling_window.entries.is_empty(), "nor enters the window the band is judged by");
+        assert_eq!(serde_json::to_value(&s.operation_stats).unwrap(), serde_json::to_value(&before.operation_stats).unwrap());
+        let mut v = serde_json::to_value(LearnerProfile::new()).unwrap();
+        v.as_object_mut().unwrap().remove("distance_confidence");
+        let p: LearnerProfile = serde_json::from_value(v).unwrap();
+        assert_eq!(p.distance_confidence, 0.5, "old saves load");
     }
 
     #[test]

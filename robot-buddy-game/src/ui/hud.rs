@@ -184,6 +184,57 @@ impl PearlHud {
     }
 }
 
+/// The toffee counter: caught at the wedding, swapped with Sparky for Dum
+/// Dums. Drawn at `y` (under the pearls when there are any).
+pub struct ToffeeHud {
+    flash_timer: f32,
+}
+
+impl ToffeeHud {
+    pub fn new() -> Self {
+        ToffeeHud { flash_timer: 0.0 }
+    }
+
+    pub fn flash(&mut self) {
+        self.flash_timer = 0.5;
+    }
+
+    pub fn update(&mut self, dt: f32) {
+        if self.flash_timer > 0.0 {
+            self.flash_timer -= dt;
+        }
+    }
+
+    pub fn draw(&self, count: u32, y: f32, screen: (f32, f32)) {
+        let (bg_w, bg_h) = (80.0, 44.0);
+        let x = screen.0 - bg_w - 12.0;
+        let scale = if self.flash_timer > 0.0 { 1.0 + 0.3 * (self.flash_timer / 0.5) } else { 1.0 };
+        let (cx, cy) = (x + bg_w / 2.0, y + bg_h / 2.0);
+        let (sx, sy) = (cx - bg_w * scale / 2.0, cy - bg_h * scale / 2.0);
+        draw_rectangle(sx, sy, bg_w * scale, bg_h * scale, Color::new(0.078, 0.078, 0.157, 0.8));
+        draw_toffee(sx + 20.0, sy + bg_h * scale / 2.0, 1.0);
+        let text = format!("x{}", count);
+        let tw = measure_text(&text, None, 22, 1.0).width;
+        draw_text(&text, sx + bg_w * scale - tw - 10.0, sy + bg_h * scale / 2.0 + 8.0,
+            22.0, Color::from_rgba(255, 214, 150, 255));
+    }
+}
+
+/// A toffee in its wrapper, twisted at both ends, centred on (x, y).
+pub fn draw_toffee(x: f32, y: f32, scale: f32) {
+    let s = scale;
+    let wrap = Color::from_rgba(255, 196, 70, 255);
+    let ink = Color::from_rgba(60, 35, 20, 255);
+    for dir in [-1.0, 1.0] {
+        let ex = x + dir * 9.0 * s;
+        draw_triangle(vec2(x + dir * 5.0 * s, y), vec2(ex, y - 5.0 * s), vec2(ex, y + 5.0 * s), ink);
+        draw_triangle(vec2(x + dir * 5.5 * s, y), vec2(ex - dir * 0.8 * s, y - 3.8 * s), vec2(ex - dir * 0.8 * s, y + 3.8 * s), wrap);
+    }
+    draw_ellipse(x, y, 6.5 * s, 5.0 * s, 0.0, ink);
+    draw_ellipse(x, y, 5.5 * s, 4.0 * s, 0.0, Color::from_rgba(170, 100, 40, 255));
+    draw_line(x - 3.0 * s, y - 1.5 * s, x + 1.0 * s, y - 2.5 * s, 1.2 * s, Color::new(1.0, 1.0, 1.0, 0.6));
+}
+
 // ─── FUEL GAUGE (space maps) ────────────────────────────
 
 /// Draw the rocket's fuel gauge just under the Dum Dum counter. Shown only on

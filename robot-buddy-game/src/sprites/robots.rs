@@ -499,3 +499,118 @@ pub fn draw_mop_bot(x: f32, y: f32, time: f32) {
     draw_circle(cx + 2.0 + shake, y + 13.0, 1.4, ink());
     pop_word(cx, y + 2.0, time, "a PUDDLE!", 3.5, 0.8, 2.0);
 }
+
+// ─── The wedding ────────────────────────────────────────
+
+/// Boombox, the bandleader: a boom box on two little legs, speakers pumping
+/// to the beat (120 bpm, the band's tempo), notes floating up off him.
+pub fn draw_boombox(x: f32, y: f32, time: f32) {
+    let cx = x + TS / 2.0;
+    shadow(cx, y, 15.0);
+    let beat = (time * 2.0).fract();
+    let pump = (1.0 - beat).powi(3);
+    let bounce = -pump * 2.5;
+    let body = Color::from_rgba(230, 70, 90, 255);
+    let (bx, by, bw, bh) = (cx - 18.0, y + 16.0 + bounce, 36.0, 20.0);
+    // Legs.
+    for dx in [-8.0, 8.0] {
+        draw_line(cx + dx, by + bh, cx + dx, y + TS - 6.0, 2.5, ink());
+        draw_ellipse(cx + dx + 2.0, y + TS - 5.0, 4.0, 2.0, 0.0, ink());
+    }
+    // Handle.
+    draw_line(bx + 6.0, by, bx + 8.0, by - 6.0, 2.0, ink());
+    draw_line(bx + 8.0, by - 6.0, bx + bw - 8.0, by - 6.0, 2.0, ink());
+    draw_line(bx + bw - 8.0, by - 6.0, bx + bw - 6.0, by, 2.0, ink());
+    // Body.
+    draw_rectangle(bx - 1.0, by - 1.0, bw + 2.0, bh + 2.0, ink());
+    draw_rectangle(bx, by, bw, bh, body);
+    // Two speakers, pumping.
+    for sx in [bx + 8.0, bx + bw - 8.0] {
+        let r = 6.0 + pump * 1.5;
+        draw_circle(sx, by + bh / 2.0 + 1.0, r, ink());
+        draw_circle(sx, by + bh / 2.0 + 1.0, r * 0.55, Color::from_rgba(90, 90, 100, 255));
+    }
+    // Eyes in the tape window, between the speakers.
+    draw_rectangle(cx - 5.0, by + 4.0, 10.0, 7.0, Color::from_rgba(250, 250, 240, 255));
+    draw_circle(cx - 2.2, by + 7.5, 1.3, ink());
+    draw_circle(cx + 2.2, by + 7.5, 1.3, ink());
+    draw_line(cx - 3.0, by + 15.0, cx + 3.0, by + 15.0, 1.5, ink());
+    // Notes floating up.
+    for i in 0..2 {
+        let u = (time * 0.6 + i as f32 * 0.5).fract();
+        let nx = cx + (i as f32 * 2.0 - 1.0) * 12.0 + (time * 3.0 + i as f32).sin() * 3.0;
+        let ny = by - 6.0 - u * 18.0;
+        let c = Color::new(0.13, 0.13, 0.16, 1.0 - u);
+        draw_circle(nx, ny, 2.2, c);
+        draw_line(nx + 2.0, ny, nx + 2.0, ny - 7.0, 1.2, c);
+    }
+}
+
+/// Sprocket, the bride: a round, gear-toothed robot in a long white veil,
+/// holding a bunch of flowers, swaying to the music.
+pub fn draw_sprocket(x: f32, y: f32, time: f32) {
+    let cx = x + TS / 2.0;
+    shadow(cx, y, 13.0);
+    let sway = (time * std::f32::consts::PI).sin() * 1.5;
+    let gear = Color::from_rgba(250, 196, 80, 255);
+    let (gx, gy) = (cx + sway, y + 26.0);
+    // Veil behind: a long soft drape.
+    draw_triangle(vec2(gx - 4.0, gy - 18.0), vec2(gx - 18.0, gy + 16.0), vec2(gx + 10.0, gy + 16.0), Color::new(1.0, 1.0, 1.0, 0.75));
+    // Teeth round the gear body, turning slowly.
+    for i in 0..10 {
+        let a = time * 0.6 + i as f32 * std::f32::consts::TAU / 10.0;
+        draw_circle(gx + a.cos() * 12.5, gy + a.sin() * 12.5, 3.2, ink());
+        draw_circle(gx + a.cos() * 12.5, gy + a.sin() * 12.5, 2.2, gear);
+    }
+    draw_circle(gx, gy, 12.5, ink());
+    draw_circle(gx, gy, 11.5, gear);
+    // Face.
+    draw_circle(gx - 4.0, gy - 2.0, 1.8, ink());
+    draw_circle(gx + 4.0, gy - 2.0, 1.8, ink());
+    draw_circle(gx - 7.0, gy + 2.5, 2.0, Color::from_rgba(255, 140, 150, 200));
+    draw_circle(gx + 7.0, gy + 2.5, 2.0, Color::from_rgba(255, 140, 150, 200));
+    draw_line(gx - 3.0, gy + 4.0, gx, gy + 5.5, 1.3, ink());
+    draw_line(gx, gy + 5.5, gx + 3.0, gy + 4.0, 1.3, ink());
+    // Veil crown on top.
+    draw_ellipse(gx, gy - 13.0, 9.0, 3.0, 0.0, WHITE);
+    draw_circle(gx, gy - 15.0, 2.0, Color::from_rgba(255, 210, 230, 255));
+    // Little wheels.
+    draw_circle(gx - 6.0, y + TS - 6.0, 3.0, ink());
+    draw_circle(gx + 6.0, y + TS - 6.0, 3.0, ink());
+    // Flowers in front.
+    for (i, c) in [(240, 90, 160), (255, 220, 90), (150, 120, 255)].iter().enumerate() {
+        let fx = gx + 8.0 + i as f32 * 3.0;
+        draw_circle(fx, gy + 8.0 - (i % 2) as f32 * 3.0, 2.3, Color::from_rgba(c.0, c.1, c.2, 255));
+    }
+}
+
+/// Rivet, the groom: a tin-can robot covered in rivets, in a very tall top
+/// hat and a bow tie. When he's nervous his rivets rattle.
+pub fn draw_rivet(x: f32, y: f32, time: f32) {
+    let cx = x + TS / 2.0;
+    shadow(cx, y, 11.0);
+    let tin = Color::from_rgba(150, 175, 200, 255);
+    let rattle = if (time % 3.0) < 0.4 { (time * 60.0).sin() * 0.8 } else { 0.0 };
+    let (bx, by, bw, bh) = (cx - 10.0 + rattle, y + 18.0, 20.0, 22.0);
+    // Legs.
+    draw_line(cx - 5.0, by + bh, cx - 5.0, y + TS - 5.0, 2.5, ink());
+    draw_line(cx + 5.0, by + bh, cx + 5.0, y + TS - 5.0, 2.5, ink());
+    // Body + head as one tin can.
+    draw_rectangle(bx - 1.0, by - 1.0, bw + 2.0, bh + 2.0, ink());
+    draw_rectangle(bx, by, bw, bh, tin);
+    for (rx, ry) in [(2.5, 3.0), (bw - 2.5, 3.0), (2.5, bh - 3.0), (bw - 2.5, bh - 3.0), (bw / 2.0, bh - 3.0)] {
+        draw_circle(bx + rx, by + ry, 1.2, Color::from_rgba(90, 100, 120, 255));
+    }
+    draw_circle(cx - 4.0 + rattle, by + 7.0, 1.7, ink());
+    draw_circle(cx + 4.0 + rattle, by + 7.0, 1.7, ink());
+    draw_line(cx - 3.0 + rattle, by + 11.0, cx + 3.0 + rattle, by + 11.0, 1.3, ink());
+    // Bow tie.
+    let red = Color::from_rgba(200, 40, 60, 255);
+    draw_triangle(vec2(cx, by + 15.5), vec2(cx - 5.0, by + 13.0), vec2(cx - 5.0, by + 18.0), red);
+    draw_triangle(vec2(cx, by + 15.5), vec2(cx + 5.0, by + 13.0), vec2(cx + 5.0, by + 18.0), red);
+    // The very tall top hat.
+    let hat = Color::from_rgba(30, 30, 38, 255);
+    draw_rectangle(bx - 3.0, by - 3.0, bw + 6.0, 3.0, hat);
+    draw_rectangle(bx + 3.0, by - 17.0, bw - 6.0, 14.0, hat);
+    draw_rectangle(bx + 3.0, by - 7.0, bw - 6.0, 2.0, Color::from_rgba(200, 40, 60, 255));
+}

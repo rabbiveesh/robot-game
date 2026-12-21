@@ -3710,7 +3710,7 @@ fn every_robot_in_robot_land_can_be_walked_to_and_befriended() {
     assert!(map.tiles.iter().all(|r| r.len() == map.width), "Robot Land rows are all the same width");
 
     let roster = npc_mod::npcs_for_map("robot_land");
-    assert_eq!(roster.len(), 6);
+    assert_eq!(roster.len(), 9);
     for npc in &roster {
         assert!(npc.can_receive_gifts, "{} should be giftable — every themed critter is a potential buddy", npc.name());
         assert!(!map.is_solid(npc.entity.tile_x, npc.entity.tile_y), "{} is standing inside a wall", npc.name());
@@ -3725,7 +3725,8 @@ fn every_robot_in_robot_land_can_be_walked_to_and_befriended() {
     h.game.companion = None;
     park_sparky(&mut h);
     h.warp_to(5, 6);
-    for kind in [NpcKind::Toaster, NpcKind::TinyBot, NpcKind::SpringBot, NpcKind::Roomba, NpcKind::SockBot, NpcKind::RustyBot] {
+    for kind in [NpcKind::Toaster, NpcKind::TinyBot, NpcKind::SpringBot, NpcKind::Roomba, NpcKind::SockBot, NpcKind::RustyBot,
+                 NpcKind::Sprocket, NpcKind::Rivet, NpcKind::Boombox] {
         // Freeze the wanderers so the target doesn't step away mid-walk.
         for n in h.game.npcs.iter_mut() { n.wanders = false; }
         h.walk_to_npc(kind);
@@ -3919,4 +3920,131 @@ fn tapping_an_answer_counts_when_the_press_trails_the_finger() {
     h.wait_until(|g| g.state == GameState::Challenge);
     h.tap_right_answer_split();
     assert_eq!(h.game.challenge_phase(), Some(Phase::Complete), "the challenge answer tap didn't register");
+}
+
+// ─── The wedding dance ──────────────────────────────────
+
+#[test]
+fn boombox_wears_a_game_here_beacon_and_everyone_at_the_wedding_starts_the_dance() {
+    let mut h = in_robot_land(3, 1);
+    let boombox = h.game.npcs.iter().find(|n| n.kind == NpcKind::Boombox).unwrap();
+    assert!(boombox.hosts_minigame().is_some(), "a kid can see there's a game at the wedding");
+    for who in [NpcKind::Boombox, NpcKind::Sprocket, NpcKind::Rivet] {
+        let mark = h.mark();
+        h.open_wedding_dance(who);
+        assert!(h.events_since(mark).iter().any(|e| matches!(e, GameEvent::DanceStarted { .. })), "{who:?}");
+        h.press(KeyCode::Escape);
+        assert_eq!(h.game.state, GameState::Playing);
+    }
+}
+
+/// The heart of it: dance the right number of steps, land on your partner,
+/// catch a toffee, and the next dance is called straight away.
+#[test]
+fn landing_on_your_partner_catches_a_toffee_and_the_dancing_goes_on() {
+    for band in [0u8, 1, 3, 5, 7] {
+        let mut h = in_robot_land(11 + band as u64, band);
+        h.open_wedding_dance(NpcKind::Boombox);
+        let (toffees, dum_dums) = (h.game.toffees, h.game.dum_dums);
+        let mark = h.mark();
+        h.dance_to_partner();
+        assert_eq!(h.game.toffees, toffees + 1, "band {band}: caught a toffee");
+        assert_eq!(h.game.dum_dums, dum_dums, "band {band}: toffees, not Dum Dums, from dancing");
+        assert!(h.events_since(mark).iter().any(|e| matches!(e, GameEvent::DanceWon { tries: 1, .. })), "band {band}");
+
+        h.wait_for_next_dance();
+        assert_eq!(h.game.state, GameState::WeddingDance, "band {band}: the dancing goes on");
+        assert_eq!(h.game.active_dance().unwrap().session.tries, 0, "band {band}: a fresh dance");
+    }
+}
+
+/// Short and you're still on your side of your partner; past and you're on
+/// the far side. Either way you stay where you landed and dance again from
+/// there. Never "wrong".
+#[test]
+fn a_miss_leaves_you_where_you_landed_and_you_dance_again() {
+    use robot_buddy_domain::logic::dance::{DancePhase, Landing};
+    let mut h = in_robot_land(5, 3);
+    h.open_wedding_dance(NpcKind::Rivet);
+    let r = h.dance_round();
+    let need = r.steps_needed();
+    let toffees = h.game.toffees;
+
+    h.dance_steps(need + 2);
+    let a = h.game.active_dance().unwrap();
+    assert_eq!(a.session.phase, DancePhase::Choosing, "ready to go again");
+    assert_eq!(a.session.landing, Some(Landing::Past { steps: 2 }));
+    assert_eq!(a.session.round.steps_from(a.session.at), 2, "you're two steps past, and dance from there");
+    assert!(!a.caption.to_lowercase().contains("wrong"), "{:?}", a.caption);
+
+    h.dance_steps(1);
+    assert_eq!(h.game.active_dance().unwrap().session.landing, Some(Landing::Short { steps: 1 }));
+    h.dance_steps(1);
+    assert!(h.game.active_dance().unwrap().session.phase == DancePhase::Won);
+    assert_eq!(h.game.toffees, toffees + 1, "a toffee however many goes it took");
+}
+
+/// Every dance is a distance data point, and only that: never the math band,
+/// the rolling window, or another minigame's skill.
+#[test]
+fn dances_count_against_distances_only() {
+    let mut h = in_robot_land(8, 4);
+    h.open_wedding_dance(NpcKind::Boombox);
+    let (dist, pairs) = (h.game.profile.distance_confidence, h.game.profile.pairs_confidence);
+    let need = h.dance_round().steps_needed();
+    for _ in 0..3 {
+        // Short every time: a step's worth at a time.
+        h.dance_steps(1);
+    }
+    let left = h.game.active_dance().unwrap().session.round.steps_from(h.game.active_dance().unwrap().session.at);
+    h.dance_steps(left);
+
+    assert_eq!(h.game.profile.math_band, 4, "misses and a win leave the band alone");
+    assert!(h.game.profile.rolling_window.entries.is_empty(), "nor reach the window the band is judged by");
+    assert!(h.game.profile.distance_confidence < dist, "they do say distances aren't there yet");
+    assert_eq!(h.game.profile.pairs_confidence, pairs);
+    let dances: Vec<_> = h.game.attempt_log.records().iter().filter(|r| r.is_dancing()).collect();
+    assert_eq!(dances.len(), 4, "every dance is in the parent's log");
+    assert_eq!(dances.iter().filter(|r| r.correct).count(), 1);
+    assert_eq!(dances[0].correct_answer, need as i32);
+}
+
+#[test]
+fn the_dance_can_be_left_by_tap_or_escape_and_plays_from_the_keyboard() {
+    let mut h = in_robot_land(2, 2);
+    h.open_wedding_dance(NpcKind::Boombox);
+    h.tap(robot_buddy_game::ui::UiAction::Dance(robot_buddy_game::ui::dance::DanceId::Leave));
+    assert_eq!(h.game.state, GameState::Playing);
+    assert!(h.game.active_dance().is_none());
+
+    h.open_wedding_dance(NpcKind::Boombox);
+    let need = h.dance_round().steps_needed();
+    for _ in 0..need {
+        h.press(KeyCode::Up);
+    }
+    h.press(KeyCode::Enter);
+    h.wait_for_dance();
+    assert_eq!(h.game.active_dance().unwrap().session.phase, robot_buddy_domain::logic::dance::DancePhase::Won);
+    h.press(KeyCode::Escape);
+    assert_eq!(h.game.state, GameState::Playing);
+}
+
+/// Sparky LOVES toffee: give him one and a Dum Dum comes back.
+#[test]
+fn a_toffee_for_sparky_gets_you_a_dum_dum() {
+    let mut h = Harness::new(42);
+    h.start_dev_game();
+    h.game.toffees = 2;
+    let dum_dums = h.game.dum_dums;
+    // Player spawns next to Sparky; turn to face him.
+    h.hold(KeyCode::Right);
+    let mark = h.mark();
+    h.interact();
+    h.select_option("toffee");
+    h.wait_until(|g| g.state == GameState::Dialogue);
+    h.finish_dialogue();
+    h.wait_until(|g| g.state == GameState::Playing);
+    assert_eq!(h.game.toffees, 1);
+    assert_eq!(h.game.dum_dums, dum_dums + 1);
+    assert!(h.events_since(mark).iter().any(|e| matches!(e, GameEvent::ToffeeGiven { toffees_left: 1, dum_dums: 1 })));
 }

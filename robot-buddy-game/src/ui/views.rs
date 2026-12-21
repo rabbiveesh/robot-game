@@ -17,6 +17,7 @@ use super::swag::SwagPanelView;
 use super::descent::DescentView;
 use super::pearl_hop::HopPanelView;
 use super::socks::SockView;
+use super::dance::DanceView;
 use super::ArtId;
 
 #[derive(Resource, Default, Clone)]
@@ -32,6 +33,7 @@ pub struct UiViews {
     pub pearl_hop: Option<HopPanelView>,
     pub descent: Option<DescentView>,
     pub socks: Option<SockView>,
+    pub dance: Option<DanceView>,
     pub shooter_footer: Option<super::shooter::FooterView>,
 }
 
@@ -64,6 +66,11 @@ impl UiViews {
             ArtId::SockShop => {
                 if let Some(v) = &self.socks {
                     super::socks::draw_art(v, w, h, time);
+                }
+            }
+            ArtId::DanceFloor => {
+                if let Some(v) = &self.dance {
+                    super::dance::draw_art(v, w, h, time);
                 }
             }
             ArtId::HopLeaveIcon | ArtId::HopAgainIcon => super::pearl_hop::draw_icon(id, w, h, time),

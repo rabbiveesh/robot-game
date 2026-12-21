@@ -624,6 +624,44 @@ fn the_sock_shop_is_sound_everywhere() {
     );
 }
 
+/// The wedding dance at every stage (the big floor has tens buttons), with
+/// a long caption, picking and mid-dance: every button tappable, the hall
+/// keeps room to see the floor and the dancers, on every screen.
+#[test]
+fn the_wedding_dance_is_sound_everywhere() {
+    use robot_buddy_domain::logic::dance::{dance_reducer, DanceAction, DanceRound, DanceSession, DanceStage, Partner};
+    use robot_buddy_game::ui::dance::{DanceId, DanceView};
+    let rounds = [
+        DanceRound { stage: DanceStage::Count, partner: Partner::Sparky, start: 0, target: 7, floor: 10, jump: 1, max_steps: 10 },
+        DanceRound { stage: DanceStage::Gap, partner: Partner::Gearbox, start: 17, target: 6, floor: 20, jump: 1, max_steps: 20 },
+        DanceRound { stage: DanceStage::Leap, partner: Partner::Sprocket, start: 23, target: 81, floor: 100, jump: 1, max_steps: 100 },
+        DanceRound { stage: DanceStage::Jumps, partner: Partner::Rivet, start: 0, target: 63, floor: 108, jump: 9, max_steps: 12 },
+    ];
+    let mut cases = Vec::new();
+    for r in rounds {
+        let picking = dance_reducer(DanceSession::new(r.clone()), DanceAction::Add { n: 88 });
+        let dancing = dance_reducer(dance_reducer(picking.clone(), DanceAction::Dance), DanceAction::Tick { dt: 0.3 });
+        cases.push((format!("{:?} picking", r.stage), picking));
+        cases.push((format!("{:?} dancing", r.stage), dancing));
+    }
+    sweep_all(
+        "wedding dance",
+        |_| cases.iter().flat_map(|(name, s)| {
+            ["How many steps?", "You're on 100. How many jumps of 9 to Grandpa Gearbox, who is waiting very patiently?"].map(|line| {
+                (format!("{name}, {line:?}"), UiViews { dance: Some(DanceView::new(s, line, true)), ..Default::default() })
+            })
+        }).collect(),
+        |name, snap| {
+            assert!(has(snap, UiAction::Dance(DanceId::Leave)), "{name}");
+            assert!(has(snap, UiAction::Dance(DanceId::Go)), "{name}");
+            assert!(has(snap, UiAction::Dance(DanceId::More(1))) && has(snap, UiAction::Dance(DanceId::Fewer(1))), "{name}");
+            assert_eq!(has(snap, UiAction::Dance(DanceId::More(10))), name.starts_with("Leap"), "tens only on the big floor: {name}");
+            let hall = snap.art(ArtId::DanceFloor).expect("the dance hall");
+            assert!(hall.h >= 150.0 && hall.w >= 280.0, "the hall keeps room to see the dancers: {name}: {hall:?}");
+        },
+    );
+}
+
 #[test]
 fn the_shooter_footer_is_sound_everywhere() {
     use robot_buddy_game::ui::shooter::{FooterId, FooterView};
