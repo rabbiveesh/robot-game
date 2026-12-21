@@ -14,14 +14,13 @@
 #[path = "../tests/common/mod.rs"]
 #[allow(dead_code)]
 mod common;
+mod band;
 mod reel;
 
-use bandstand::live::playback::{LiveHandle, LiveSound, LiveSoundData, ENGINE_RATE};
-use bandstand::live::Engine;
+use band::Band;
 use common::{Harness, SCREEN};
-use kira::sound::Sound;
 use reel::{Frame, Output};
-use robot_buddy_game::audio::music::{config, Track, FADE_SECS};
+use robot_buddy_game::audio::music::Cue;
 use robot_buddy_game::draw::{draw_rectangle, draw_text, measure_text, Color};
 use robot_buddy_game::game::GameState;
 use robot_buddy_game::input::{FrameInput, KeyCode};
@@ -30,77 +29,6 @@ use robot_buddy_game::tilemap::Map;
 
 const FPS: f32 = 30.0;
 const DT: f32 = 1.0 / FPS;
-/// The WAV's sample rate (a typical output device).
-const RATE: u32 = 48_000;
-
-/// The web build's music path with no device: the live sound pulled one video frame
-/// at a time.
-struct Band {
-    sound: LiveSound,
-    handle: LiveHandle,
-    playing: Option<Track>,
-    samples: Vec<[f32; 2]>,
-}
-
-impl Band {
-    fn new() -> Band {
-        let (sound, handle) = LiveSoundData::new().split();
-        Band { sound, handle, playing: None, samples: Vec::new() }
-    }
-
-    /// Same as the game's `Player::sync`: a change starts a fresh engine, crossfaded.
-    fn follow(&mut self, want: Option<Track>) {
-        if want == self.playing {
-            return;
-        }
-        self.playing = want;
-        match want {
-            Some(t) => {
-                let engine = Engine::with_config(&t.song(), ENGINE_RATE, config()).expect("songs are checked by tests");
-                let fade_in = if t == Track::Hooray { 0.01 } else { FADE_SECS };
-                self.handle.play(engine, fade_in, FADE_SECS);
-            }
-            None => {
-                self.handle.stop(FADE_SECS);
-            }
-        }
-    }
-
-    /// Render exactly the audio for frame number `frame` (so sound and picture never drift).
-    fn render_frame(&mut self, frame: usize) {
-        let want = ((frame + 1) as f64 * RATE as f64 / FPS as f64).round() as usize;
-        let info = kira::info::MockInfoBuilder::new().build();
-        let mut buf = [kira::Frame::ZERO; 128];
-        while self.samples.len() < want {
-            let k = (want - self.samples.len()).min(buf.len());
-            self.sound.process(&mut buf[..k], 1.0 / RATE as f64, &info);
-            self.samples.extend(buf[..k].iter().map(|f| [f.left, f.right]));
-        }
-    }
-
-    fn write_wav(&self, path: &str) {
-        let n = self.samples.len() as u32 * 4;
-        let mut b = Vec::with_capacity(44 + n as usize);
-        b.extend(b"RIFF");
-        b.extend((36 + n).to_le_bytes());
-        b.extend(b"WAVEfmt ");
-        b.extend(16u32.to_le_bytes());
-        b.extend(1u16.to_le_bytes());
-        b.extend(2u16.to_le_bytes());
-        b.extend(RATE.to_le_bytes());
-        b.extend((RATE * 4).to_le_bytes());
-        b.extend(4u16.to_le_bytes());
-        b.extend(16u16.to_le_bytes());
-        b.extend(b"data");
-        b.extend(n.to_le_bytes());
-        for s in &self.samples {
-            for v in s {
-                b.extend(((v.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes());
-            }
-        }
-        std::fs::write(path, b).expect("write the soundtrack");
-    }
-}
 
 struct Tour {
     h: Harness,
@@ -113,7 +41,8 @@ struct Tour {
 impl Tour {
     fn frame(&mut self, input: &FrameInput) {
         self.h.game.step(input, DT, SCREEN);
-        self.band.follow(self.h.game.music());
+        let counts = self.h.game.take_score_notes();
+        self.band.follow(self.h.game.music_cue(), &counts);
         self.band.render_frame(self.frames.len());
         let time = self.frames.len() as f64 * DT as f64;
         Frame::begin(SCREEN, time);
@@ -165,7 +94,7 @@ impl Tour {
 
 fn main() {
     let out = Output::from_env("Music tour", "music_tour_frames", "music-tour.mp4", FPS, SCREEN);
-    let mut t = Tour { h: Harness::new(0), frames: Vec::new(), band: Band::new(), caption: None };
+    let mut t = Tour { h: Harness::new(0), frames: Vec::new(), band: Band::new(FPS), caption: None };
 
     // The title screen.
     t.caption("Title screen");
@@ -238,7 +167,7 @@ fn main() {
         t.idle(0.2);
     }
     t.idle(4.0);
-    t.band.follow(None);
+    t.band.follow(Cue::SILENT, &[]);
     t.idle(1.0);
 
     let wav = std::env::var("DEMO_WAV").unwrap_or_else(|_| format!("{}.wav", out.mp4.trim_end_matches(".mp4")));

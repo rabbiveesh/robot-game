@@ -162,6 +162,8 @@ ROBOT_TRACE=1 ./build-wasm.sh
 
 # Demo video with the game's real soundtrack (bandstand rendered without a device, muxed in)
 DEMO_MP4=/tmp/music-tour.mp4 cargo run --release -p robot-buddy-game --example music_tour --features screenshots
+# …and the music answering play (buddy styles, tired/gentle band, counting notes)
+DEMO_MP4=/tmp/score-tour.mp4 cargo run --release -p robot-buddy-game --example score_tour --features screenshots
 
 # Simulate adaptive learning
 cargo run -p robot-buddy-domain --bin simulate -- --profile gifted
