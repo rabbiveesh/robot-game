@@ -1,8 +1,9 @@
-/// Global game settings — read by TTS and dialogue, edited by the settings overlay.
+/// Global game settings — read by TTS, music and dialogue, edited by the settings overlay.
 /// Atomics keep access lock-free from any system.
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 static TTS_ENABLED: AtomicBool = AtomicBool::new(true);
+static MUSIC_ENABLED: AtomicBool = AtomicBool::new(true);
 static TEXT_SPEED: AtomicU8 = AtomicU8::new(1); // 0 = slow, 1 = normal, 2 = fast
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -47,6 +48,14 @@ pub fn set_tts_enabled(v: bool) {
 pub fn toggle_tts() {
     let cur = tts_enabled();
     set_tts_enabled(!cur);
+}
+
+pub fn music_enabled() -> bool {
+    MUSIC_ENABLED.load(Ordering::Relaxed)
+}
+
+pub fn set_music_enabled(v: bool) {
+    MUSIC_ENABLED.store(v, Ordering::Relaxed);
 }
 
 pub fn text_speed() -> TextSpeed {

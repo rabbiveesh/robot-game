@@ -1,0 +1,38 @@
+; Cozy Corner: Home, Gizmo's lab and Bolt's shop. A slow waltz for warm, safe rooms.
+; Original music for Robot Buddy Adventure.
+
+[song]
+title = Cozy Corner
+bpm = 92
+swing = 0
+key = F
+loop = yes
+meter = 3/4
+
+[instruments]
+soft     : vol 9 12 13 | 12 | duty 2 | vib delay=14 depth=12 speed=5    ; a round, hollow square
+pulse1 = soft
+
+[pulse1]
+v11 @i soft o4 a4 o5 c4 o5 f4 | o5 e4. o5 d8 o5 c4 | o5 d4 o5 f4 o5 a4 | o5 g2 o5 f4 |   ; 1-4
+o5 a4 o5 g8 o5 f8 o5 c4 | o5 b-4 o5 a8 o5 g8 o5 d4 | o5 e4 o5 g4 o6 c4 | o5 b-2 r4 |   ; 5-8
+o6 d4. o6 c8 o5 b-4 | o5 a4 o5 f4 o5 c4 | o5 g4 o5 b-4 o6 d4 | o6 c4. o5 a8 o5 f4 |   ; 9-12
+o5 d4 o5 f4 o5 b-4 | o5 a4. o5 g8 o5 f4 | o5 g4 o5 e4 o5 c4 | o5 f2 r4 |   ; 13-16
+
+[pulse2]
+v5 @2 r4 o4 {f a >c}4 o4 {f a >c}4 | r4 o4 {c e g}4 o4 {c e g}4 | r4 o4 {d f a}4 o4 {d f a}4 | r4 o3 {b- >d f}4 o3 {b- >d f}4 |   ; 1-4
+r4 o4 {f a >c}4 o4 {f a >c}4 | r4 o4 {g b- >d}4 o4 {g b- >d}4 | r4 o4 {c e g}4 o4 {c e g}4 | r4 o4 {c e g}4 o4 {c e g}4 |   ; 5-8
+r4 o3 {b- >d f}4 o3 {b- >d f}4 | r4 o4 {f a >c}4 o4 {f a >c}4 | r4 o4 {g b- >d}4 o4 {g b- >d}4 | r4 o4 {d f a}4 o4 {d f a}4 |   ; 9-12
+r4 o3 {b- >d f}4 o3 {b- >d f}4 | r4 o4 {f a >c}4 o4 {f a >c}4 | r4 o4 {c e g}4 o4 {c e g}4 | r4 o4 {f a >c}4 o4 {f a >c}4 |   ; 13-16
+
+[triangle]
+ o2 f4 r2 | o2 c4 r2 | o2 d4 r2 | o1 b-4 r2 |   ; 1-4
+o2 f4 r2 | o2 g4 r2 | o2 c4 r2 | o2 c4 r2 |   ; 5-8
+o1 b-4 r2 | o2 f4 r2 | o2 g4 r2 | o2 d4 r2 |   ; 9-12
+o1 b-4 r2 | o2 f4 r2 | o2 c4 r2 | o2 f4 r2 |   ; 13-16
+
+[noise]
+v5 r4 h4 h4 | r4 h4 h4 | r4 h4 h4 | r4 h4 h4 |   ; 1-4
+r4 h4 h4 | r4 h4 h4 | r4 h4 h4 | r4 h4 h4 |   ; 5-8
+r4 h4 h4 | r4 h4 h4 | r4 h4 h4 | r4 h4 h4 |   ; 9-12
+r4 h4 h4 | r4 h4 h4 | r4 h4 h4 | r4 h4 h4 |   ; 13-16

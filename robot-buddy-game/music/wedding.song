@@ -1,0 +1,43 @@
+; Sprocket and Rivet's Wedding: the band at the Robot Land wedding dance. A hora in D freygish:
+; an oom-pah bass, off-beat chords and a clarinet with a little scoop.
+; Original music for Robot Buddy Adventure.
+
+[song]
+title = Sprocket and Rivet's Wedding
+bpm = 120
+swing = 0
+key = D
+loop = yes
+meter = 4/4
+
+[chords]
+| D | D | Cm | D | Gm | D | Cm | D |
+| Gm | D | Cm | D | Gm | D | Cm | D |
+
+[instruments]
+clarinet : vol 10 12 13 | 12 | duty 1 | pitch -0.5 -0.25 0 | vib delay=10 depth=18 speed=5   ; woody, with a klezmer scoop
+pulse1 = clarinet
+
+[pulse1]
+v12 @i clarinet o5 d8 o5 e-8 o5 f+8 o5 g8 o5 a4 o5 a4 | o5 b-8 o5 a8 o5 g8 o5 f+8 o5 a2 | o5 g8 o5 f+8 o5 e-8 o5 f+8 o5 g4 o5 c4 | o5 f+8 o5 e-8 o5 d4 o4 a4 o5 d4 |   ; 1-4
+o5 g8 o5 a8 o5 b-8 o5 a8 o5 g4 o5 d4 | o5 f+8 o5 g8 o5 a8 o5 g8 o5 f+4 o5 d4 | o5 e-8 o5 d8 o5 c8 o5 e-8 o5 g4 o5 e-4 | o5 d2 r4 o4 a8 o5 c8 |   ; 5-8
+o6 d8 o6 c8 o5 b-8 o5 a8 o5 g4 o5 b-4 | o5 a8 o5 b-8 o5 a8 o5 g8 o5 f+2 | o6 e-8 o6 d8 o6 c8 o5 b-8 o6 c4 o5 g4 | o5 a8 o5 g8 o5 f+8 o5 e-8 o5 d2 |   ; 9-12
+o4 b-8 o5 d8 o5 g8 o5 b-8 o5 a8 o5 g8 o5 f+8 o5 g8 | o5 a4 o5 f+8 o5 e-8 o5 d4 o5 f+4 | o5 g8 o5 f+8 o5 e-8 o5 c8 o5 e-8 o5 f+8 o5 g4 | o5 d4 o4 a4 o5 d4 r4 |   ; 13-16
+
+[pulse2]
+v6 @2 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 1-4
+r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 5-8
+r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 9-12
+r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 r8 o4 {g b- >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 r8 o4 {c e- g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 13-16
+
+[triangle]
+ o2 d4 o1 a4 o2 d4 o1 a4 | o2 d4 o1 a4 o2 d4 o1 a4 | o2 c4 o1 g4 o2 c4 o1 g4 | o2 d4 o1 a4 o2 d4 o1 a4 |   ; 1-4
+o2 g4 o2 d4 o2 g4 o2 d4 | o2 d4 o1 a4 o2 d4 o1 a4 | o2 c4 o1 g4 o2 c4 o1 g4 | o2 d4 o1 a4 o2 d4 o1 a4 |   ; 5-8
+o2 g4 o2 d4 o2 g4 o2 d4 | o2 d4 o1 a4 o2 d4 o1 a4 | o2 c4 o1 g4 o2 c4 o1 g4 | o2 d4 o1 a4 o2 d4 o1 a4 |   ; 9-12
+o2 g4 o2 d4 o2 g4 o2 d4 | o2 d4 o1 a4 o2 d4 o1 a4 | o2 c4 o1 g4 o2 c4 o1 g4 | o2 d4 o1 a4 o2 d4 o1 a4 |   ; 13-16
+
+[noise]
+v8 k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 | k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 |   ; 1-4
+k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 | k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 |   ; 5-8
+k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 | k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 |   ; 9-12
+k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 | k4 h8 s8 k8 k8 h8 s8 | k4 h8 s8 k4 s8 s16 s16 |   ; 13-16

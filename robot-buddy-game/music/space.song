@@ -1,0 +1,33 @@
+; Starlight Drift: The space hub and the planets. Wide open and twinkly.
+; Original music for Robot Buddy Adventure.
+
+[song]
+title = Starlight Drift
+bpm = 104
+swing = 0
+key = E
+loop = yes
+meter = 4/4
+
+[chords]
+| C | D | Bm | Em | C | D | Bm | Em |
+
+[instruments]
+soft     : vol 9 12 13 | 12 | duty 2 | vib delay=14 depth=12 speed=5    ; a round, hollow square
+pulse1 = soft
+
+[pulse1]
+v11 @i soft o5 g8 o5 b8 o6 e2 o6 d4 | o5 f+8 o5 a8 o6 d2 o6 c8 o5 b8 | o5 b4. o5 a8 o5 f+4 o5 d4 | o5 e2. r4 |   ; 1-4
+o5 e8 o5 g8 o5 b4 o6 c8 o5 b8 o5 g4 | o5 a8 o5 f+8 o5 d4 o5 e8 o5 f+8 o5 a4 | o5 b4 o6 d4 o6 f+4 o6 e4 | o5 b2. r4 |   ; 5-8
+
+[pulse2]
+v4 @0 o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 | o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 | o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 | o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 |   ; 1-4
+o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 o5 c16 o5 e16 o5 g16 o6 c16 | o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 o5 d16 o5 f+16 o5 a16 o6 d16 | o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 o4 b16 o5 d16 o5 f+16 o5 b16 | o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 o5 e16 o5 g16 o5 b16 o6 e16 |   ; 5-8
+
+[triangle]
+ o2 c1 | o2 d1 | o1 b1 | o2 e1 |   ; 1-4
+o2 c1 | o2 d1 | o1 b1 | o2 e1 |   ; 5-8
+
+[noise]
+v6 k2 s2 | k4. k8 s2 | k2 s2 | k4. k8 s2 |   ; 1-4
+k2 s2 | k4. k8 s2 | k2 s2 | k4. k8 s2 |   ; 5-8

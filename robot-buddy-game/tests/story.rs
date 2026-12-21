@@ -3920,3 +3920,39 @@ fn tapping_an_answer_counts_when_the_press_trails_the_finger() {
     h.tap_right_answer_split();
     assert_eq!(h.game.challenge_phase(), Some(Phase::Complete), "the challenge answer tap didn't register");
 }
+
+#[test]
+fn the_music_follows_the_kid_from_place_to_puzzle_to_fanfare() {
+    use robot_buddy_game::audio::music::Track;
+    use robot_buddy_game::input::KeyCode;
+    let mut h = Harness::new(0);
+    assert_eq!(h.game.music(), Some(Track::Title), "the title screen has its theme");
+
+    h.start_dev_game();
+    assert_eq!(h.game.music(), Some(Track::Home), "the dev room is indoors");
+
+    // A challenge swaps the place's tune for the quiet thinking music, and back.
+    h.hold(KeyCode::Right);
+    h.interact();
+    h.select_option("talk");
+    h.finish_dialogue();
+    h.wait_until(|g| g.state == GameState::Challenge);
+    assert_eq!(h.game.music(), Some(Track::Thinking), "no beat while the kid thinks");
+    h.answer_correctly();
+    h.wait_until(|g| g.state == GameState::Playing);
+    assert_eq!(h.game.music(), Some(Track::Home), "the room's tune comes back");
+
+    // Finishing a quest plays the fanfare once, then the place's tune again.
+    let mut h = Harness::new(7);
+    h.start_dev_game();
+    h.walk_to(2, 9);
+    h.step_through_portal(KeyCode::Left, "control");
+    h.walk_to_npc(NpcKind::CtrlStartQuest);
+    h.interact();
+    h.wait_until(|g| g.state == GameState::Quest);
+    assert_eq!(h.game.music(), Some(Track::Thinking));
+    h.play_quest();
+    assert_eq!(h.game.music(), Some(Track::Hooray), "a finished quest gets a fanfare");
+    h.wait_until(|g| g.music() != Some(Track::Hooray));
+    assert_eq!(h.game.music(), Some(Track::Home), "then the room's tune again");
+}

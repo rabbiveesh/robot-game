@@ -5,6 +5,10 @@ edition = "2021"
 
 [dependencies]
 robot-buddy-domain = { path = "../robot-buddy-domain" }
+# The music engine (Veesh's, from Nat Han Adventures): an NES-style synth playing the
+# `.song` files in music/. Played as written: none of its jazz band's improvising.
+# Pinned to a commit: the repo is ahead of the crates.io release.
+bandstand = { git = "https://github.com/rabbiveesh/nat-han-adventures", rev = "d9e5a4161f0311472f1a3f787bab764b8208dfa3" }
 # Only what the game uses: 2D rendering (vector shapes + Text2d), window/input,
 # assets, logging. No UI, picking, gizmos, post-processing, animation or image
 # formats; each costs download size in the WASM.
@@ -35,9 +39,14 @@ web-sys = { version = "0.3", features = [
     "SpeechSynthesis", "SpeechSynthesisUtterance",
     "Blob", "BlobPropertyBag", "Url", "HtmlAnchorElement", "HtmlElement", "Element",
     "HtmlInputElement", "CssStyleDeclaration", "Node", "Event", "EventTarget", "KeyboardEvent", "DomRect",
+    "AudioContext", "AudioContextState", "BaseAudioContext",
 ] }
 wasm-bindgen = "0.2"
 js-sys = "0.3"
+# Music on the web: bandstand's live engine as a kira sound, through cpal's WebAudio
+# host. Native builds stay silent (no ALSA needed to build or test), like speech.
+bandstand = { git = "https://github.com/rabbiveesh/nat-han-adventures", rev = "d9e5a4161f0311472f1a3f787bab764b8208dfa3", features = ["kira"] }
+kira = { version = "0.12", default-features = false, features = ["cpal"] }
 # rand 0.8 is built without getrandom here, but Bevy's deps need a browser
 # entropy source on wasm32.
 getrandom = { version = "0.3", features = ["wasm_js"] }
@@ -59,8 +68,16 @@ required-features = ["screenshots"]
 name = "robot_land_demo"
 required-features = ["screenshots"]
 
+[[example]]
+name = "music_tour"
+required-features = ["screenshots"]
+
 [dev-dependencies]
 robot-buddy-domain = { path = "../robot-buddy-domain" }
+# examples/music_tour.rs runs the web build's music path (bandstand's kira sound) with
+# no audio device, to put the game's real soundtrack under a demo video.
+bandstand = { git = "https://github.com/rabbiveesh/nat-han-adventures", rev = "d9e5a4161f0311472f1a3f787bab764b8208dfa3", features = ["kira"] }
+kira = { version = "0.12", default-features = false }
 # Font-coverage test: parse the bundled font's cmap (ttf-parser) and walk the
 # source for rendered string/char literals (syn).
 ttf-parser = "0.21"

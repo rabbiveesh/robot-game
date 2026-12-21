@@ -56,6 +56,7 @@ const SPEEDS: [TextSpeed; 3] = [TextSpeed::Slow, TextSpeed::Normal, TextSpeed::F
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingsId {
     Tts,
+    Music,
     Speed(TextSpeed),
     Parent,
     Feature(Feature),
@@ -78,13 +79,14 @@ pub struct SettingsModel {
 pub struct SettingsView {
     pub model: SettingsModel,
     pub tts: bool,
+    pub music: bool,
     pub speed: TextSpeed,
     pub screen_h: f32,
 }
 
 impl SettingsView {
     pub fn new(model: SettingsModel, screen: (f32, f32)) -> Self {
-        SettingsView { model, tts: settings::tts_enabled(), speed: settings::text_speed(), screen_h: screen.1 }
+        SettingsView { model, tts: settings::tts_enabled(), music: settings::music_enabled(), speed: settings::text_speed(), screen_h: screen.1 }
     }
 }
 
@@ -168,6 +170,8 @@ fn spawn_panel(p: &mut ChildSpawner, v: SettingsView) {
         if !m.parent_open {
             let tts = if v.tts { "Read dialogue aloud: ON" } else { "Read dialogue aloud: OFF" };
             toggle_row(p, SettingsId::Tts, tts.into(), 22.0, 56.0, on_off(v.tts));
+            let music = if v.music { "Music: ON" } else { "Music: OFF" };
+            toggle_row(p, SettingsId::Music, music.into(), 22.0, 48.0, on_off(v.music));
             p.spawn(Node { row_gap: px(6), min_height: px(0), padding: UiRect::top(px(8)), ..col() }).with_children(|p| {
                 label(p, "Text speed");
                 thirds(p, 48.0, 22.0, SPEEDS.iter().map(|&ts| (SettingsId::Speed(ts), ts.label(), v.speed == ts)).collect());
@@ -214,6 +218,10 @@ pub fn handle_input(input: &FrameInput) -> Option<SettingsResult> {
             if !settings::tts_enabled() {
                 crate::audio::tts::cancel();
             }
+            None
+        }
+        SettingsId::Music => {
+            settings::set_music_enabled(!settings::music_enabled());
             None
         }
         SettingsId::Speed(ts) => {

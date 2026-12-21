@@ -61,6 +61,7 @@ use robot_buddy_domain::world::movement::{
     Solidity, resolve_moves,
 };
 
+use crate::audio::music::{track_for_map, Track};
 use crate::tilemap::{self, Map, TILE_SIZE};
 use crate::sprites::{self, Dir};
 use crate::follower::Follower;
@@ -591,6 +592,8 @@ pub struct Game {
 
     // Time
     pub game_time: f32,
+    /// `game_time` until which the quest-done fanfare plays over the place's music.
+    fanfare_until: f32,
     pub play_time: f32,
 
     // State machine
@@ -733,6 +736,7 @@ impl Game {
             sparky_wander_cooldown: 0.0,
             dreaming: false,
             game_time: 0.0,
+            fanfare_until: 0.0,
             play_time: 0.0,
             state: GameState::Title,
             intake: None,
@@ -797,6 +801,33 @@ impl Game {
 
     /// True iff a dialogue box is currently active (typewriter running or waiting
     /// for the player to advance).
+    /// Play the short fanfare over whatever's on, then go back to it.
+    pub fn play_fanfare(&mut self) {
+        self.fanfare_until = self.game_time + Track::Hooray.seconds() + 0.6;
+    }
+
+    /// The music that fits what the kid is doing right now: each place has
+    /// its tune, puzzles and challenges get the quiet one, minigames the
+    /// bouncy one, and a finished quest gets a fanfare.
+    pub fn music(&self) -> Option<Track> {
+        if self.game_time < self.fanfare_until {
+            return Some(Track::Hooray);
+        }
+        Some(match self.state {
+            GameState::Title | GameState::NewGame => Track::Title,
+            GameState::Intake
+            | GameState::Challenge
+            | GameState::KenKen
+            | GameState::Pattern
+            | GameState::Balance
+            | GameState::Sudoku
+            | GameState::Quest => Track::Thinking,
+            GameState::PearlHop | GameState::SockShop | GameState::Shooter => Track::Playtime,
+            GameState::Descent => Track::Undersea,
+            _ => track_for_map(self.map.id),
+        })
+    }
+
     pub fn is_dialogue_active(&self) -> bool {
         self.dialogue.active
     }
@@ -2472,6 +2503,7 @@ impl Game {
             }
             if complete {
                 self.events.push(GameEvent::QuestCompleted);
+                self.play_fanfare();
                 self.activity.quest = None;
                 self.set_state(GameState::Playing);
             }
