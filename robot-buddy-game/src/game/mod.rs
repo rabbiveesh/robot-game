@@ -3689,6 +3689,16 @@ impl Game {
     /// Record everything drawn this frame (see `crate::draw`). Only called in
     /// production and by the screenshots example.
     /// What the Bevy UI panels show this frame (see `ui::views`).
+    /// The text box on screen now, if any: the web build lays a real text
+    /// input over it so a phone's keyboard can type into it.
+    pub fn text_field(&self, screen: (f32, f32)) -> Option<crate::input::TextField> {
+        if self.state != GameState::NewGame {
+            return None;
+        }
+        let form = self.new_game_form.as_ref()?;
+        Some(form.text_field(&ui::title_screen::layout_form(form, screen)))
+    }
+
     pub fn ui_views(&self, screen: (f32, f32)) -> ui::views::UiViews {
         let in_world = !matches!(self.state, GameState::Title | GameState::NewGame);
         ui::views::UiViews {

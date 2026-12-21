@@ -1,8 +1,15 @@
 //! Browser APIs the game uses, via `web-sys`: localStorage, tab visibility,
-//! speech synthesis, file download, and the wall clock. WASM-only; native
+//! speech synthesis, file download, the wall clock, and the text input laid
+//! over the game's text box (so a phone's keyboard opens). WASM-only; native
 //! builds have their own stand-ins at each call site.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+
+use crate::input::TextField;
 
 fn window() -> Option<web_sys::Window> {
     web_sys::window()
@@ -69,4 +76,159 @@ pub fn now_secs() -> u64 {
 /// Today's date as `YYYY-MM-DDTHH:MM:SS.sssZ`.
 pub fn iso_date() -> String {
     js_sys::Date::new_0().to_iso_string().into()
+}
+
+// ─── Text field ─────────────────────────────────────────
+//
+// A phone only opens its keyboard when a real text input is tapped; a canvas
+// never gets one. So while the game shows a text box (`Game::text_field`), a
+// see-through <input> sits exactly over it: the game still draws the box, the
+// letters and the cursor, the input only catches the tap and the typing.
+// Edits go back into the game as `FrameInput::text_edit` (the whole text, so
+// autocorrect and word-at-a-time keyboards work), and the game's own value is
+// written back into the input, so desktop typing on the canvas and the
+// input never disagree.
+
+/// What the input saw since the game last looked.
+#[derive(Default)]
+struct Typed {
+    text: Option<String>,
+    submit: bool,
+    /// An IME is mid-word (Android keyboards compose whole words); writing
+    /// the value back now would throw the word away.
+    composing: bool,
+}
+
+struct Overlay {
+    input: web_sys::HtmlInputElement,
+    typed: Rc<RefCell<Typed>>,
+    shown: bool,
+    _listeners: Vec<Closure<dyn FnMut(web_sys::Event)>>,
+}
+
+thread_local! {
+    static OVERLAY: RefCell<Option<Overlay>> = const { RefCell::new(None) };
+}
+
+const OVERLAY_STYLE: &str = "position:fixed;display:none;z-index:1;margin:0;border:0;padding:0 12px;\
+    box-sizing:border-box;background:transparent;color:transparent;caret-color:transparent;outline:none;\
+    font-size:16px;-webkit-tap-highlight-color:transparent;-webkit-user-select:text;user-select:text;";
+
+fn make_overlay() -> Option<Overlay> {
+    let document = window()?.document()?;
+    let input: web_sys::HtmlInputElement = document.create_element("input").ok()?.dyn_into().ok()?;
+    for (k, v) in [
+        ("type", "text"),
+        ("autocomplete", "off"),
+        ("autocapitalize", "words"),
+        ("autocorrect", "off"),
+        ("spellcheck", "false"),
+        ("enterkeyhint", "go"),
+        ("aria-label", "Your name"),
+        ("style", OVERLAY_STYLE),
+    ] {
+        let _ = input.set_attribute(k, v);
+    }
+    document.body()?.append_child(&input).ok()?;
+
+    let typed = Rc::new(RefCell::new(Typed::default()));
+    let mut listeners = Vec::new();
+    let mut listen = |event: &str, f: Box<dyn FnMut(web_sys::Event)>| {
+        let c = Closure::wrap(f);
+        let _ = input.add_event_listener_with_callback(event, c.as_ref().unchecked_ref());
+        listeners.push(c);
+    };
+    let (t, el) = (typed.clone(), input.clone());
+    listen("input", Box::new(move |_| t.borrow_mut().text = Some(el.value())));
+    let t = typed.clone();
+    listen("compositionstart", Box::new(move |_| t.borrow_mut().composing = true));
+    let (t, el) = (typed.clone(), input.clone());
+    listen("compositionend", Box::new(move |_| {
+        let mut t = t.borrow_mut();
+        t.composing = false;
+        t.text = Some(el.value());
+    }));
+    let (t, el) = (typed.clone(), input.clone());
+    listen("keydown", Box::new(move |e| {
+        let Some(k) = e.dyn_ref::<web_sys::KeyboardEvent>() else { return };
+        if k.key() == "Enter" && !k.is_composing() {
+            e.prevent_default();
+            t.borrow_mut().submit = true;
+            // Put the keyboard away; keys go back to the game.
+            let _ = el.blur();
+            focus_canvas();
+        }
+    }));
+    Some(Overlay { input, typed, shown: false, _listeners: listeners })
+}
+
+fn focus_canvas() {
+    let canvas = window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("bevy"));
+    if let Some(c) = canvas.and_then(|c| c.dyn_into::<web_sys::HtmlElement>().ok()) {
+        let _ = c.focus();
+    }
+}
+
+/// Where the game's logical pixels land on the page: the canvas's top-left
+/// and CSS pixels per logical pixel. Usually 1, but the canvas and the game
+/// can disagree on high-DPI screens, and the input must sit on the drawn box.
+fn canvas_mapping(screen: (f32, f32)) -> (f32, f32, f32) {
+    let canvas = window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("bevy"));
+    match canvas {
+        Some(c) if screen.0 > 0.0 => {
+            let r = c.get_bounding_client_rect();
+            (r.left() as f32, r.top() as f32, r.width() as f32 / screen.0)
+        }
+        _ => (0.0, 0.0, 1.0),
+    }
+}
+
+/// Put the input over `field` (in the game's logical pixels on a `screen`
+/// that size), or take it away when there's no text box.
+pub fn text_field_sync(field: Option<&TextField>, screen: (f32, f32)) {
+    OVERLAY.with_borrow_mut(|overlay| {
+        if field.is_none() && overlay.as_ref().is_none_or(|o| !o.shown) {
+            return;
+        }
+        if overlay.is_none() {
+            *overlay = make_overlay();
+        }
+        let Some(o) = overlay.as_mut() else { return };
+        let style = o.input.style();
+        match field {
+            Some(f) => {
+                let (left, top, scale) = canvas_mapping(screen);
+                let (x, y, w, h) = f.rect;
+                let (x, y, w, h) = (left + x * scale, top + y * scale, w * scale, h * scale);
+                let _ = style.set_property("left", &format!("{x}px"));
+                let _ = style.set_property("top", &format!("{y}px"));
+                let _ = style.set_property("width", &format!("{w}px"));
+                let _ = style.set_property("height", &format!("{h}px"));
+                o.input.set_max_length(f.max_chars as i32);
+                if !o.typed.borrow().composing && o.input.value() != f.value {
+                    o.input.set_value(&f.value);
+                }
+                if !o.shown {
+                    let _ = style.set_property("display", "block");
+                    o.shown = true;
+                }
+            }
+            None => {
+                let _ = style.set_property("display", "none");
+                let _ = o.input.blur();
+                *o.typed.borrow_mut() = Typed::default();
+                o.shown = false;
+            }
+        }
+    });
+}
+
+/// What was typed into the input since last frame: the whole new text, if it
+/// changed, and whether Enter / "Go" was pressed.
+pub fn text_field_take() -> (Option<String>, bool) {
+    OVERLAY.with_borrow(|overlay| {
+        let Some(o) = overlay else { return (None, false) };
+        let mut t = o.typed.borrow_mut();
+        (t.text.take(), std::mem::take(&mut t.submit))
+    })
 }

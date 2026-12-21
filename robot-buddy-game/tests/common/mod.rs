@@ -116,6 +116,22 @@ impl Harness {
         }
     }
 
+    /// Type on a phone keyboard: the text input over the name box hands the
+    /// game its whole text after each keystroke, the way the web build does.
+    /// Asserts the box is on screen first: no box, no keyboard.
+    pub fn type_on_phone(&mut self, s: &str) {
+        let mut text = self.game.text_field(SCREEN).expect("no text box on screen to type in").value;
+        for c in s.chars() {
+            text.push(c);
+            self.step(&FrameInput::empty().with_text_edit(&text));
+        }
+    }
+
+    /// Press "Go" on the phone keyboard.
+    pub fn press_go_on_phone(&mut self) {
+        self.step(&FrameInput::empty().with_text_submit());
+    }
+
     /// One frame with a left-click at (x, y).
     pub fn click(&mut self, x: f32, y: f32) {
         self.step(&FrameInput::empty().with_mouse_click(x, y));

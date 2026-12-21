@@ -1,6 +1,9 @@
 use crate::prelude::*;
 use crate::save::{SaveSlots, Gender, UnreadableSlot};
-use crate::input::FrameInput;
+use crate::input::{FrameInput, TextField};
+
+/// Longest name the new-game form takes, in characters.
+pub const NAME_MAX_CHARS: usize = 20;
 
 // ─── TITLE SCREEN ───────────────────────────────────────
 
@@ -284,6 +287,9 @@ pub enum NewGameAction {
 
 pub struct FormLayout {
     pub screen: (f32, f32),
+    /// The name box: drawn here, and where the web build lays the text input
+    /// a phone keyboard types into.
+    pub name_box: (f32, f32, f32, f32),
     pub boy_btn: (f32, f32, f32, f32),
     pub girl_btn: (f32, f32, f32, f32),
     pub band_left: (f32, f32, f32, f32),
@@ -314,8 +320,12 @@ pub fn layout_form(form: &NewGameForm, screen: (f32, f32)) -> FormLayout {
     let start_x = sw / 2.0 - start_w / 2.0;
     let start_y = 450.0;
 
+    let name_w = 300.0;
+    let name_box = (sw / 2.0 - name_w / 2.0, 200.0, name_w, 40.0);
+
     FormLayout {
         screen,
+        name_box,
         boy_btn: (boy_x, btn_y, btn_w, btn_h),
         girl_btn: (girl_x, btn_y, btn_w, btn_h),
         band_left,
@@ -339,14 +349,23 @@ impl NewGameForm {
     /// Update cursor + accept text input. Pure logic, no rendering or layout dependency.
     pub fn update(&mut self, dt: f32, input: &FrameInput) {
         self.cursor_blink += dt;
+        if let Some(text) = &input.text_edit {
+            // The phone keyboard hands over the whole field; keep what we can draw.
+            self.name = text.chars().filter(|&c| name_char_allowed(c)).take(NAME_MAX_CHARS).collect();
+        }
         for ch in &input.chars_typed {
-            if self.name.len() < 20 && name_char_allowed(*ch) {
+            if self.name.chars().count() < NAME_MAX_CHARS && name_char_allowed(*ch) {
                 self.name.push(*ch);
             }
         }
         if input.pressed(KeyCode::Backspace) {
             self.name.pop();
         }
+    }
+
+    /// The name box, for the platform to lay a real text input over.
+    pub fn text_field(&self, layout: &FormLayout) -> TextField {
+        TextField { rect: layout.name_box, value: self.name.clone(), max_chars: NAME_MAX_CHARS }
     }
 
     /// Apply mouse / keyboard actions to gender + band fields.
@@ -413,10 +432,7 @@ impl NewGameForm {
         let nlw = measure_text(name_label, None, 22, 1.0).width;
         draw_text(name_label, sw / 2.0 - nlw / 2.0, 180.0, 22.0, WHITE);
 
-        let input_w = 300.0;
-        let input_h = 40.0;
-        let input_x = sw / 2.0 - input_w / 2.0;
-        let input_y = 200.0;
+        let (input_x, input_y, input_w, input_h) = layout.name_box;
         draw_rectangle(input_x, input_y, input_w, input_h, Color::from_rgba(15, 15, 30, 255));
         draw_rectangle_lines(input_x, input_y, input_w, input_h, 2.0,
             Color::from_rgba(0, 230, 118, 255));

@@ -31,7 +31,11 @@
         } else {
             const canvas = document.getElementById("bevy");
             canvas.focus();
-            document.addEventListener("click", () => canvas.focus());
+            // Keys go to the game, except while the name box's text input
+            // (laid over the canvas by the game, for phone keyboards) has them.
+            document.addEventListener("click", (e) => {
+                if (!(e.target instanceof HTMLInputElement)) canvas.focus();
+            });
             import("./robot-buddy-game.js")
                 .then((m) => m.default())
                 .catch((e) => {
