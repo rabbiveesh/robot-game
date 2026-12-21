@@ -17,6 +17,10 @@ jobs:
       # Bevy's cold build is long; cache compiled dependencies between runs.
       - uses: Swatinem/rust-cache@v2
 
+      # Music plays natively through cpal, which links ALSA on Linux.
+      - name: Install ALSA headers
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+
       - name: Run tests
         run: cargo test
 

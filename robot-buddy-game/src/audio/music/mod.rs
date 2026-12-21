@@ -4,7 +4,8 @@
 //!
 //! The game core only says which [`Track`] should be playing (`Game::music`); the Bevy
 //! app hands that to [`Player`], which builds a bandstand engine for it and crossfades
-//! it in through kira (WebAudio on the web). Native builds stay silent, like speech.
+//! it in through kira: WebAudio on the web, the sound card natively. With no audio
+//! device (CI, the headless tests never make a Player) it plays silently.
 //!
 //! The band plays as written ([`config`]): no tempo drift, no swing, nobody off the
 //! grid, none of bandstand's improvising. Music never speeds up, counts down or
@@ -114,13 +115,12 @@ pub fn track_for_map(map_id: &str) -> Track {
 /// tune to fade in. A fanfare cuts straight in.
 pub const FADE_SECS: f32 = 0.8;
 
-/// Plays what the game asks for. On the web it owns the kira manager, made on the first
-/// frame that wants music; elsewhere it only remembers what would be playing.
+/// Plays what the game asks for. It owns the kira manager, made on the first frame that
+/// wants music.
 #[derive(Default)]
 pub struct Player {
     current: Option<Track>,
-    #[cfg(target_arch = "wasm32")]
-    live: Option<web::Live>,
+    live: Option<live::Live>,
 }
 
 impl Player {
@@ -131,13 +131,11 @@ impl Player {
             return;
         }
         self.current = want;
-        #[cfg(target_arch = "wasm32")]
-        self.live.get_or_insert_with(web::Live::start).play(want);
+        self.live.get_or_insert_with(live::Live::start).play(want);
     }
 }
 
-#[cfg(target_arch = "wasm32")]
-mod web {
+mod live {
     use bandstand::live::playback::{LiveHandle, LiveSoundData, ENGINE_RATE};
     use bandstand::live::Engine;
     use kira::{AudioManager, AudioManagerSettings, DefaultBackend};
@@ -153,6 +151,7 @@ mod web {
         pub fn start() -> Live {
             // The page's AudioContext starts suspended until the kid first taps or
             // presses a key (autoplay policy); web.rs resumes it then.
+            #[cfg(target_arch = "wasm32")]
             crate::web::resume_audio_on_gesture();
             match AudioManager::<DefaultBackend>::new(AudioManagerSettings::default()) {
                 Ok(mut m) => {

@@ -103,7 +103,8 @@ robot-buddy-game/                # Bevy game (depends on domain)
     visuals/                     # math visualization renderers
     audio/                       # TTS (browser speechSynthesis via web.rs) + music: Game::music picks a
                                  #   Track by place/activity; bandstand (Veesh's NES-style engine, git rev
-                                 #   pinned) plays it through kira on the web, as written. Native is silent.
+                                 #   pinned) plays it through kira, as written (web and native; Linux builds
+                                 #   need libasound2-dev).
     net/                         # AI dialogue fetch
   tests/                         # headless integration tests — plain `cargo test`, no window
     common/mod.rs                # Harness + story helpers (walk_to_npc, interact, tap(UiAction))
