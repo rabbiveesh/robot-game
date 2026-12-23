@@ -132,6 +132,8 @@ impl Game {
                 if a.session.steps != before {
                     // Counting the steps out loud as they're picked.
                     audio::tts::speak("Boombox", &a.session.steps.to_string());
+                    // …and each count rings the next note of the hora's scale.
+                    self.score_notes.push(a.session.steps as u32);
                 }
             }
             Some(DanceInput::Go) if a.session.phase == DancePhase::Choosing && a.session.steps > 0 => {
@@ -166,6 +168,7 @@ impl Game {
                 self.toffees = self.toffees.saturating_add(TOFFEES_PER_DANCE);
                 self.toffee_hud.flash();
                 self.events.push(GameEvent::DanceWon { stage: round.stage, tries, toffees: TOFFEES_PER_DANCE });
+                self.play_fanfare();
                 self.persist();
             }
         }

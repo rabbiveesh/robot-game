@@ -1,0 +1,33 @@
+; Static Dreams: Onward upside down: the hero's cell inverted around Bb, for the dream.
+; Built on the motif cells. Original music for Robot Buddy Adventure.
+
+[song]
+title = Static Dreams
+bpm = 88
+swing = 0
+key = Eb
+loop = yes
+meter = 4/4
+
+[chords]
+| Ebm | Ab Gb | Ebm Db | Ebm | Gb | Abm | Abm Db | Bb |
+
+[instruments]
+flute    : tri | vol 9 13 15 | 14 | vib delay=10 depth=18 speed=5       ; a flute: the triangle, up high
+pulse1 = flute
+
+[pulse1]
+v12 @i flute o5 e-8. o5 c+16 o4 b8. o4 b-16 o4 f+4 o4 a-8. o4 b-16 | o4 b8 o5 e-8 o5 a-8 o5 f8 o5 f+2 | o5 e-8. o5 c+16 o4 b8. o4 b-16 o4 f4 o4 f+8. o4 a-16 | o4 f+8 o4 a-8 o4 b8 o4 a-8 o4 b-2 |   ; 1-4
+o5 f+4 o5 f8 o5 e-8 o5 c+4 o4 b-4 | o4 b4 o4 b-8 o4 a-8 o4 f+2 | o4 a-4 o4 b-8 o4 b8 o5 e-4 o5 c+4 | o4 b-1 |   ; 5-8
+
+[pulse2]
+v5 @0 o5 e-8 o5 f+8 o5 b-8 o6 e-8 o5 e-8 o5 f+8 o5 b-8 o6 e-8 | o5 a-8 o6 c8 o6 e-8 o6 a-8 o5 f+8 o5 b-8 o6 c+8 o6 f+8 | o5 e-8 o5 f+8 o5 b-8 o6 e-8 o5 c+8 o5 f8 o5 a-8 o6 c+8 | o5 e-8 o5 f+8 o5 b-8 o6 e-8 o5 e-8 o5 f+8 o5 b-8 o6 e-8 |   ; 1-4
+o5 f+8 o5 b-8 o6 c+8 o6 f+8 o5 f+8 o5 b-8 o6 c+8 o6 f+8 | o5 a-8 o5 b8 o6 e-8 o6 a-8 o5 a-8 o5 b8 o6 e-8 o6 a-8 | o5 a-8 o5 b8 o6 e-8 o6 a-8 o5 c+8 o5 f8 o5 a-8 o6 c+8 | o4 b-8 o5 d8 o5 f8 o5 b-8 o4 b-8 o5 d8 o5 f8 o5 b-8 |   ; 5-8
+
+[triangle]
+ o2 e-1 | o2 a-2 o2 f+2 | o2 e-2 o2 c+2 | o2 e-1 |   ; 1-4
+o2 f+1 | o2 a-1 | o2 a-2 o2 c+2 | o1 b-1 |   ; 5-8
+
+[noise]
+v5 r4 h2 h4 | r4 h2 h8 h8 | r4 h2 h4 | r4 h2 h8 h8 |   ; 1-4
+r4 h2 h4 | r4 h2 h8 h8 | r4 h2 h4 | r4 h2 h8 h8 |   ; 5-8

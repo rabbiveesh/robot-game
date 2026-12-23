@@ -78,6 +78,7 @@ robot-buddy-domain/              # Pure Rust domain (no browser deps)
 robot-buddy-game/                # Bevy game (depends on domain)
   Cargo.toml
   index.html                     # WASM loader (source — copied into www/ by build)
+  music/                         # the soundtrack: one bandstand .song (MML) per Track, compiled in
   src/
     lib.rs                       # re-exports modules so tests/ can use them
     main.rs                      # starts the Bevy app with a Game
@@ -103,7 +104,13 @@ robot-buddy-game/                # Bevy game (depends on domain)
       probe.rs                   # UiProbe: headless Bevy layout of the panels + Snapshot::problems
       metrics.rs, rect.rs        # headless font widths; UiRect for the hand-drawn boards
     visuals/                     # math visualization renderers
-    audio/                       # TTS (browser speechSynthesis via web.rs)
+    audio/                       # TTS (browser speechSynthesis via web.rs) + music: Game::music picks a
+                                 #   Track by place/activity; bandstand (Veesh's NES-style engine, git rev
+                                 #   pinned) plays it through kira, as written (web and native; Linux builds
+                                 #   need libasound2-dev). Game::music_cue steers the band: each Buddy's
+                                 #   style (exhaustive match: a new NpcKind needs one), a battery misses
+                                 #   run down (thinner mix), a gentle arrangement on frustration; counts
+                                 #   ring scale notes (music/notes.rs).
     net/                         # AI dialogue fetch
   tests/                         # headless integration tests — plain `cargo test`, no window
     common/mod.rs                # Harness + story helpers (walk_to_npc, interact, tap(UiAction))
@@ -155,6 +162,11 @@ SHOT_W=960 SHOT_H=720 SHOT_DIR=/tmp/shots cargo run -p robot-buddy-game --exampl
 ROBOT_TRACE=1 ./target/release/robot-buddy-game 2> input.log
 # Web: baked in at build time, lines go to the browser console
 ROBOT_TRACE=1 ./build-wasm.sh
+
+# Demo video with the game's real soundtrack (bandstand rendered without a device, muxed in)
+DEMO_MP4=/tmp/music-tour.mp4 cargo run --release -p robot-buddy-game --example music_tour --features screenshots
+# …and the music answering play (buddy styles, tired/gentle band, counting notes)
+DEMO_MP4=/tmp/score-tour.mp4 cargo run --release -p robot-buddy-game --example score_tour --features screenshots
 
 # Simulate adaptive learning
 cargo run -p robot-buddy-domain --bin simulate -- --profile gifted

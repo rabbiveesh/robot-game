@@ -218,10 +218,13 @@ fn run_frame(
     window: Query<&Window, With<PrimaryWindow>>,
     mut list: ResMut<DrawList>,
     mut views: ResMut<UiViews>,
+    mut music: Local<crate::audio::music::Player>,
 ) {
     let Ok(window) = window.single() else { return };
     let screen = screen_of(window);
     game.step(&input.0, time.delta_secs(), screen);
+    let counts = game.take_score_notes();
+    music.sync(game.music_cue(), &counts, crate::settings::music_enabled());
     draw::begin_frame(screen, time.elapsed_secs_f64());
     game.render(screen, &input.0);
     *views = game.ui_views(screen);

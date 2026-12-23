@@ -232,3 +232,53 @@ pub fn text_field_take() -> (Option<String>, bool) {
         (t.text.take(), std::mem::take(&mut t.submit))
     })
 }
+
+thread_local! {
+    /// Every AudioContext the page has made (cpal makes the music's), to resume on a gesture.
+    static AUDIO_CONTEXTS: RefCell<Vec<web_sys::AudioContext>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Autoplay policy: an AudioContext made before the kid has tapped or pressed a key
+/// starts suspended. Wrap the page's `AudioContext` constructor so we remember every
+/// context made from now on, and resume them all on the first tap, click or key.
+/// Call before the music makes its context; idempotent.
+pub fn resume_audio_on_gesture() {
+    use js_sys::{Array, Function, Object, Proxy, Reflect};
+    use wasm_bindgen::JsValue;
+    thread_local!(static DONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    if DONE.replace(true) {
+        return;
+    }
+    let Some(win) = window() else { return };
+    let Ok(orig) = Reflect::get(&win, &"AudioContext".into()) else { return };
+    let Ok(orig) = orig.dyn_into::<Function>() else { return };
+    let construct = Closure::<dyn FnMut(JsValue, Array) -> Result<JsValue, JsValue>>::new(|target: JsValue, args: Array| {
+        let ctx = Reflect::construct(target.unchecked_ref::<Function>(), &args)?;
+        if let Ok(c) = ctx.clone().dyn_into::<web_sys::AudioContext>() {
+            AUDIO_CONTEXTS.with_borrow_mut(|cs| cs.push(c));
+        }
+        Ok(ctx)
+    });
+    let handler = Object::new();
+    let _ = Reflect::set(&handler, &"construct".into(), construct.as_ref());
+    construct.forget();
+    let proxy = Proxy::new(&orig, &handler);
+    let _ = Reflect::set(&win, &"AudioContext".into(), &proxy);
+    let _ = Reflect::set(&win, &"webkitAudioContext".into(), &proxy);
+
+    let resume = Closure::<dyn FnMut(web_sys::Event)>::new(|_| {
+        AUDIO_CONTEXTS.with_borrow(|cs| {
+            for c in cs {
+                if c.state() != web_sys::AudioContextState::Running {
+                    let _ = c.resume();
+                }
+            }
+        });
+    });
+    if let Some(doc) = win.document() {
+        for ev in ["pointerdown", "keydown", "touchend"] {
+            let _ = doc.add_event_listener_with_callback_and_bool(ev, resume.as_ref().unchecked_ref(), true);
+        }
+    }
+    resume.forget();
+}

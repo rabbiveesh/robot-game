@@ -5,6 +5,12 @@ edition = "2021"
 
 [dependencies]
 robot-buddy-domain = { path = "../robot-buddy-domain" }
+# The music engine (Veesh's, from Nat Han Adventures): an NES-style synth playing the
+# `.song` files in music/. Played as written: none of its jazz band's improvising.
+# Pinned to a commit: the repo is ahead of the crates.io release. Its live engine plays
+# as a kira sound: cpal's WebAudio host on the web, the sound card natively (ALSA on Linux).
+bandstand = { git = "https://github.com/rabbiveesh/nat-han-adventures", rev = "d9e5a4161f0311472f1a3f787bab764b8208dfa3", features = ["kira"] }
+kira = { version = "0.12", default-features = false, features = ["cpal"] }
 # Only what the game uses: 2D rendering (vector shapes + Text2d), window/input,
 # assets, logging. No UI, picking, gizmos, post-processing, animation or image
 # formats; each costs download size in the WASM.
@@ -35,6 +41,7 @@ web-sys = { version = "0.3", features = [
     "SpeechSynthesis", "SpeechSynthesisUtterance",
     "Blob", "BlobPropertyBag", "Url", "HtmlAnchorElement", "HtmlElement", "Element",
     "HtmlInputElement", "CssStyleDeclaration", "Node", "Event", "EventTarget", "KeyboardEvent", "DomRect",
+    "AudioContext", "AudioContextState", "BaseAudioContext",
 ] }
 wasm-bindgen = "0.2"
 js-sys = "0.3"
@@ -57,6 +64,14 @@ required-features = ["screenshots"]
 
 [[example]]
 name = "robot_land_demo"
+required-features = ["screenshots"]
+
+[[example]]
+name = "music_tour"
+required-features = ["screenshots"]
+
+[[example]]
+name = "score_tour"
 required-features = ["screenshots"]
 
 [[example]]

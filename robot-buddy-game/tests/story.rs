@@ -3922,6 +3922,138 @@ fn tapping_an_answer_counts_when_the_press_trails_the_finger() {
     assert_eq!(h.game.challenge_phase(), Some(Phase::Complete), "the challenge answer tap didn't register");
 }
 
+#[test]
+fn the_music_follows_the_kid_from_place_to_puzzle_to_fanfare() {
+    use robot_buddy_game::audio::music::Track;
+    use robot_buddy_game::input::KeyCode;
+    let mut h = Harness::new(0);
+    assert_eq!(h.game.music(), Some(Track::Title), "the title screen has its theme");
+
+    h.start_dev_game();
+    assert_eq!(h.game.music(), Some(Track::Home), "the dev room is indoors");
+
+    // A challenge swaps the place's tune for the quiet thinking music, and back.
+    h.hold(KeyCode::Right);
+    h.interact();
+    h.select_option("talk");
+    h.finish_dialogue();
+    h.wait_until(|g| g.state == GameState::Challenge);
+    assert_eq!(h.game.music(), Some(Track::Thinking), "no beat while the kid thinks");
+    h.answer_correctly();
+    h.wait_until(|g| g.state == GameState::Playing);
+    assert_eq!(h.game.music(), Some(Track::Home), "the room's tune comes back");
+
+    // Finishing a quest plays the fanfare once, then the place's tune again.
+    let mut h = Harness::new(7);
+    h.start_dev_game();
+    h.walk_to(2, 9);
+    h.step_through_portal(KeyCode::Left, "control");
+    h.walk_to_npc(NpcKind::CtrlStartQuest);
+    h.interact();
+    h.wait_until(|g| g.state == GameState::Quest);
+    assert_eq!(h.game.music(), Some(Track::Thinking));
+    h.play_quest();
+    assert_eq!(h.game.music(), Some(Track::Hooray), "a finished quest gets a fanfare");
+    h.wait_until(|g| g.music() != Some(Track::Hooray));
+    assert_eq!(h.game.music(), Some(Track::Home), "then the room's tune again");
+}
+
+/// The buddy sits in with the band: Sparky plays each tune as written, and a
+/// new buddy brings their own groove to the very same tune.
+#[test]
+fn whoever_tags_along_plays_the_tune_their_own_way() {
+    use robot_buddy_game::audio::music::{buddy_style, Buddy, Style};
+    use robot_buddy_game::npc as npc_mod;
+    use robot_buddy_game::tilemap::Map;
+    let mut h = Harness::new(21);
+    h.start_dev_game();
+    h.game.dum_dums = 5;
+    h.game.map = Map::home();
+    h.game.npcs = npc_mod::npcs_for_map("home");
+    h.game.npcs_offstage.clear();
+    h.warp_to(5, 3);
+    let before = h.game.music_cue();
+    assert_eq!(before.buddy, Style::AS_WRITTEN, "Sparky plays it as written");
+
+    h.walk_to_npc(NpcKind::Kid1);
+    h.interact();
+    h.select_option("give");
+    h.finish_dialogue();
+    let after = h.game.music_cue();
+    assert_eq!(after.track, before.track, "same place, same tune");
+    assert_eq!(after.buddy, buddy_style(Buddy::Npc(NpcKind::Kid1)), "Tali brings her own style");
+    assert_ne!(after.buddy, before.buddy);
+}
+
+/// Misses run the buddy's battery down and the band thins out; a right answer
+/// charges it again. A kid who's struggling gets the gentlest band. None of
+/// it is on screen, and none of it ever goes silent or stings.
+#[test]
+fn misses_tire_the_band_and_a_right_answer_or_a_dum_dum_perks_it_up() {
+    let mut h = Harness::new(0);
+    h.start_dev_game();
+    assert_eq!(h.game.music_cue().tired, 0);
+    let keys = [KeyCode::Key1, KeyCode::Key2, KeyCode::Key3];
+    // Talking to Sparky rolls a challenge now and then; chat until it does.
+    let talk_to_sparky = |h: &mut Harness| {
+        h.hold(KeyCode::Right);
+        for _ in 0..20 {
+            h.interact();
+            h.select_option("talk");
+            h.finish_dialogue();
+            h.run_until(|g| g.state != GameState::Dialogue, 300);
+            if h.game.state == GameState::Challenge { break; }
+        }
+        assert_eq!(h.game.state, GameState::Challenge);
+        let right = h.game.correct_choice_index().unwrap();
+        (0..3).filter(|&i| i != right).map(|i| keys[i]).collect::<Vec<_>>()
+    };
+
+    // A miss runs the battery down a notch; a right answer charges it full.
+    let wrong = talk_to_sparky(&mut h);
+    h.press(wrong[0]);
+    assert_eq!(h.game.music_cue().tired, 1, "a miss runs the battery down a notch");
+    h.advance(30);
+    h.answer_correctly();
+    assert_eq!(h.game.music_cue().tired, 0, "a right answer charges it full");
+    h.wait_until(|g| g.state == GameState::Playing);
+
+    // Two misses: the band thins more, but the tune itself carries on.
+    let wrong = talk_to_sparky(&mut h);
+    h.press(wrong[0]);
+    h.advance(30);
+    h.press(wrong[1]);
+    assert_eq!(h.game.music_cue().tired, 2, "another, and the band thins more");
+    let m = h.game.music_cue().arrangement().mix;
+    assert!(m[0] > 0.5 && m[2] > 0.5, "never silent: the tune and the bass play on");
+
+    // A Dum Dum for Sparky is a full charge too.
+    while h.game.state != GameState::Playing {
+        h.press(KeyCode::Space);
+        h.advance(10);
+    }
+    assert!(h.game.music_cue().gentle, "a struggling kid gets the gentlest band, before any help shows");
+    h.game.dum_dums = 3;
+    h.interact();
+    h.select_option("give");
+    h.finish_dialogue();
+    assert_eq!(h.game.music_cue().tired, 0, "a Dum Dum charges the battery");
+}
+
+/// Counting plays the melody: each hop Shelly counts rings the next note.
+#[test]
+fn shellys_counted_hops_ring_climbing_notes() {
+    let mut h = on_the_reef(41, 1);
+    h.open_pearl_hop();
+    h.skip_shelly_demo();
+    h.game.take_score_notes();
+    let aim = h.winning_aim();
+    h.toss_shelly(aim);
+    let notes = h.game.take_score_notes();
+    assert!(!notes.is_empty(), "the counted stones ring out");
+    assert_eq!(notes, (1..=notes.len() as u32).collect::<Vec<_>>(), "one, two, three… each the next note up");
+}
+
 // ─── The wedding dance ──────────────────────────────────
 
 #[test]
@@ -4047,4 +4179,20 @@ fn a_toffee_for_sparky_gets_you_a_dum_dum() {
     assert_eq!(h.game.toffees, 1);
     assert_eq!(h.game.dum_dums, dum_dums + 1);
     assert!(h.events_since(mark).iter().any(|e| matches!(e, GameEvent::ToffeeGiven { toffees_left: 1, dum_dums: 1 })));
+}
+
+/// The band at the wedding plays the hora; picking steps rings them out as
+/// notes, and landing on your partner gets the fanfare, then the hora again.
+#[test]
+fn the_wedding_band_plays_the_hora_and_cheers_a_landed_dance() {
+    use robot_buddy_game::audio::music::Track;
+    let mut h = in_robot_land(11, 1);
+    h.open_wedding_dance(NpcKind::Boombox);
+    assert_eq!(h.game.music(), Some(Track::Wedding));
+    h.game.take_score_notes();
+    h.dance_to_partner();
+    assert!(!h.game.take_score_notes().is_empty(), "each step counted rings a note");
+    assert_eq!(h.game.music(), Some(Track::Hooray), "a landed dance gets the fanfare");
+    h.wait_until(|g| g.music() != Some(Track::Hooray));
+    assert_eq!(h.game.music(), Some(Track::Wedding), "then the hora plays on");
 }

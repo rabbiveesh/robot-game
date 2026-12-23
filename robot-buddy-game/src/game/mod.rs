@@ -62,6 +62,7 @@ use robot_buddy_domain::world::movement::{
     Solidity, resolve_moves,
 };
 
+use crate::audio::music::{buddy_style, Buddy, track_for_map, Cue, Track, MAX_TIRED};
 use crate::tilemap::{self, Map, TILE_SIZE};
 use crate::sprites::{self, Dir};
 use crate::follower::Follower;
@@ -613,6 +614,18 @@ pub struct Game {
 
     // Time
     pub game_time: f32,
+    /// `game_time` until which the quest-done fanfare plays over the place's music.
+    fanfare_until: f32,
+    /// The buddy's battery for the band (`Cue::tired`): notches run down by
+    /// missed challenges, charged by a right answer or a Dum Dum. Music only:
+    /// nothing on screen shows it.
+    band_tired: u8,
+    /// Frustration detection saw signs of a struggling kid after the last
+    /// challenge: the band plays its gentlest (`Cue::gentle`).
+    band_gentle: bool,
+    /// Counts the kid just made (Shelly's hops), each to be rung as the next
+    /// note of the tune's scale. The app drains it every frame.
+    score_notes: Vec<u32>,
     pub play_time: f32,
 
     // State machine
@@ -757,6 +770,10 @@ impl Game {
             sparky_wander_cooldown: 0.0,
             dreaming: false,
             game_time: 0.0,
+            fanfare_until: 0.0,
+            band_tired: 0,
+            band_gentle: false,
+            score_notes: Vec::new(),
             play_time: 0.0,
             state: GameState::Title,
             intake: None,
@@ -821,6 +838,53 @@ impl Game {
 
     /// True iff a dialogue box is currently active (typewriter running or waiting
     /// for the player to advance).
+    /// Play the short fanfare over whatever's on, then go back to it.
+    pub fn play_fanfare(&mut self) {
+        self.fanfare_until = self.game_time + Track::Hooray.seconds() + 0.6;
+    }
+
+    /// The music that fits what the kid is doing right now: each place has
+    /// its tune, puzzles and challenges get the quiet one, minigames the
+    /// bouncy one, and a finished quest gets a fanfare.
+    pub fn music(&self) -> Option<Track> {
+        if self.game_time < self.fanfare_until {
+            return Some(Track::Hooray);
+        }
+        Some(match self.state {
+            GameState::Title | GameState::NewGame => Track::Title,
+            GameState::Intake
+            | GameState::Challenge
+            | GameState::KenKen
+            | GameState::Pattern
+            | GameState::Balance
+            | GameState::Sudoku
+            | GameState::Quest => Track::Thinking,
+            GameState::PearlHop | GameState::SockShop | GameState::Shooter => Track::Playtime,
+            GameState::Descent => Track::Undersea,
+            GameState::WeddingDance => Track::Wedding,
+            _ => track_for_map(self.map.id),
+        })
+    }
+
+    /// Everything the music should do now: the tune ([`Game::music`]), played
+    /// in the style of whoever's tagging along, thinned by a tired battery and
+    /// softened when the kid is struggling.
+    pub fn music_cue(&self) -> Cue {
+        let track = self.music();
+        let menu = matches!(self.state, GameState::Title | GameState::NewGame);
+        Cue {
+            track,
+            buddy: buddy_style(if menu { Buddy::Sparky } else { self.current_buddy() }),
+            tired: if menu { 0 } else { self.band_tired },
+            gentle: !menu && self.band_gentle,
+        }
+    }
+
+    /// The counts made since the last call, for the app to ring.
+    pub fn take_score_notes(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.score_notes)
+    }
+
     pub fn is_dialogue_active(&self) -> bool {
         self.dialogue.active
     }
@@ -2063,6 +2127,7 @@ impl Game {
 
         let mut dismiss = false;
         if let Some(ref mut ac) = self.activity.challenge {
+            let tries_before = ac.state.attempts;
             if ac.state.phase == Phase::Complete && ac.state.correct == Some(true) {
                 ac.complete_timer += dt;
                 if ac.complete_timer >= 2.5 { dismiss = true; }
@@ -2131,6 +2196,16 @@ impl Game {
                     dismiss = true;
                 }
             }
+
+            // Each try reaches the band: a miss runs the buddy's battery down
+            // a notch (the band thins), a right answer charges it full.
+            if ac.state.attempts > tries_before {
+                self.band_tired = if ac.state.correct == Some(true) {
+                    0
+                } else {
+                    (self.band_tired + 1).min(MAX_TIRED)
+                };
+            }
         }
         if dismiss {
             if let Some(ac) = self.activity.challenge.take() {
@@ -2170,6 +2245,7 @@ impl Game {
                     let frustration = detect_frustration(
                         &self.profile.rolling_window, &self.behavior_signals,
                     );
+                    self.band_gentle = frustration.level != FrustrationLevel::None;
                     if frustration.level == FrustrationLevel::High {
                         self.profile = learner_reducer(self.profile.clone(), LearnerEvent::FrustrationDetected {
                             level: "high".into(),
@@ -2509,6 +2585,7 @@ impl Game {
             }
             if complete {
                 self.events.push(GameEvent::QuestCompleted);
+                self.play_fanfare();
                 self.activity.quest = None;
                 self.set_state(GameState::Playing);
             }
@@ -2651,6 +2728,9 @@ impl Game {
                         });
                         self.dum_dums = result.new_dum_dums;
                         self.gifts_given = result.new_total_gifts;
+                        // A Dum Dum is a full charge for whoever ends up
+                        // tagging along: the band perks right back up.
+                        self.band_tired = 0;
                         self.dum_dum_hud.flash();
 
                         let total = *self.gifts_given.get(&self.menu_target_id).unwrap_or(&0);
@@ -2822,6 +2902,14 @@ impl Game {
     /// Stable id string for the entity currently following the player. Used
     /// downstream by random-event / dialogue systems that want to vary based
     /// on who's tagging along.
+    /// Who's tagging along, typed: Sparky or the recruited character.
+    pub fn current_buddy(&self) -> Buddy {
+        match self.companion.as_ref() {
+            Some(c) => Buddy::Npc(c.kind),
+            None => Buddy::Sparky,
+        }
+    }
+
     pub fn current_buddy_id(&self) -> &str {
         match self.companion.as_ref() {
             Some(c) => c.kind.as_str(),

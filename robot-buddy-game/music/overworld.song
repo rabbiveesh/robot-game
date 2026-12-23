@@ -1,0 +1,42 @@
+; Meadow Road: Onward in G, walking out into the meadow.
+; Built on the motif cells. Original music for Robot Buddy Adventure.
+
+[song]
+title = Meadow Road
+bpm = 128
+swing = 0
+key = G
+loop = yes
+meter = 4/4
+
+[chords]
+| G | D7 G | G C | D G | Em | C | G | Am D |
+| C | D | G | Em D | G | D7 G | G | D7 G |
+
+[instruments]
+lead     : vol 15 14 13 12 | 11 | duty 1 | vib delay=12 depth=15 speed=5.5   ; bright adventuring lead
+pulse1 = lead
+
+[pulse1]
+v12 @i lead o5 d8. o5 e16 o5 f+8. o5 g16 o5 b4 o5 a8. o5 g16 | o5 f+8 o5 d8 o4 a8 o5 c8 o4 b2 | o5 d8. o5 e16 o5 f+8. o5 g16 o6 c4 o5 b8. o5 a16 | o5 b8 o5 a8 o5 f+8 o5 a8 o5 g2 |   ; 1-4
+o5 e8 o5 g8 o5 b8 o5 g8 o5 e4 o5 d4 | o5 c8 o5 e8 o5 g8 o5 e8 o5 c2 | o4 b8 o5 d8 o5 g8 o5 d8 o4 b4 o5 c8 o5 d8 | o5 e8. o5 d16 o5 c8. o4 b16 o4 a2 |   ; 5-8
+o5 c8 o5 e8 o5 g8 o6 c8 o5 b4 o5 g4 | o5 a8. o5 g16 o5 f+8. o5 e16 o5 d2 | o4 b8 o5 d8 o5 g8 o5 b8 o5 a4 o5 f+4 | o5 e8. o5 f+16 o5 g8. o5 a16 o5 b4 o5 a4 |   ; 9-12
+o5 d8. o5 e16 o5 f+8. o5 g16 o5 b4 o5 a8. o5 g16 | o5 f+8 o5 d8 o4 a8 o5 c8 o4 b2 | o5 d8. o5 e16 o5 f+8. o5 g16 o5 b4 o6 d8. o5 b16 | o6 c8 o5 a8 o5 f+8 o5 a8 o5 g4 o5 d4 |   ; 13-16
+
+[pulse2]
+v6 @2 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {c e g}8 r8 o4 {c e g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 |   ; 1-4
+r8 o4 {e g b}8 r8 o4 {e g b}8 r8 o4 {e g b}8 r8 o4 {e g b}8 | r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 | r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o3 {a >c e}8 r8 o3 {a >c e}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 5-8
+r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 | r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {e g b}8 r8 o4 {e g b}8 r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 |   ; 9-12
+r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 | r8 o4 {d f+ a}8 r8 o4 {d f+ a}8 r8 o4 {g b >d}8 r8 o4 {g b >d}8 |   ; 13-16
+
+[triangle]
+ o2 g8 o3 d8 o3 g8 o3 d8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 d8 o2 a8 o3 d8 o2 a8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 g8 o3 d8 o3 g8 o3 d8 o2 c8 o2 g8 o3 c8 o2 g8 | o2 d8 o2 a8 o3 d8 o2 a8 o2 g8 o3 d8 o3 g8 o3 d8 |   ; 1-4
+o2 e8 o2 b8 o3 e8 o2 b8 o2 e8 o2 b8 o3 e8 o2 b8 | o2 c8 o2 g8 o3 c8 o2 g8 o2 c8 o2 g8 o3 c8 o2 g8 | o2 g8 o3 d8 o3 g8 o3 d8 o2 g8 o3 d8 o3 g8 o3 d8 | o1 a8 o2 e8 o2 a8 o2 e8 o2 d8 o2 a8 o3 d8 o2 a8 |   ; 5-8
+o2 c8 o2 g8 o3 c8 o2 g8 o2 c8 o2 g8 o3 c8 o2 g8 | o2 d8 o2 a8 o3 d8 o2 a8 o2 d8 o2 a8 o3 d8 o2 a8 | o2 g8 o3 d8 o3 g8 o3 d8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 e8 o2 b8 o3 e8 o2 b8 o2 d8 o2 a8 o3 d8 o2 a8 |   ; 9-12
+o2 g8 o3 d8 o3 g8 o3 d8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 d8 o2 a8 o3 d8 o2 a8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 g8 o3 d8 o3 g8 o3 d8 o2 g8 o3 d8 o3 g8 o3 d8 | o2 d8 o2 a8 o3 d8 o2 a8 o2 g8 o3 d8 o3 g8 o3 d8 |   ; 13-16
+
+[noise]
+v8 k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 | k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 |   ; 1-4
+k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 | k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 |   ; 5-8
+k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 | k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 |   ; 9-12
+k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 | k8 h8 s8 h8 k8 h8 s8 h8 | k8 h8 s8 h8 k8 k8 s8 h16 h16 |   ; 13-16
