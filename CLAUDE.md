@@ -97,6 +97,8 @@ robot-buddy-game/                # Bevy game (depends on domain)
                                  #   exhaustive match) + `Say`: scene lines any buddy might speak
                                  #   (secret-map entries, fuel/toll nudges, chests, joining/leaving)
                                  #   are templates in that voice. Only Sparky says "boss".
+                                 #   `on_the_road`: each buddy's own chatter + what they say when
+                                 #   you talk to them while they follow (not their at-home lines).
     sprites/                     # player, robot, npcs, robots (Robot Land's broken residents),
                                  #   swag (cosmetics, per-body fit),
                                  #   attract (the "game here!" beacon over minigame hosts),

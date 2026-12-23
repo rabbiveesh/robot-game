@@ -30,6 +30,7 @@ impl Buddy {
     }
 }
 pub(crate) use dialogue::npc_dialogue_lines;
+use voice::Body;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum NpcKind {

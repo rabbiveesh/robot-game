@@ -1860,6 +1860,7 @@ impl Game {
             let facing_chest = facing.0 < self.map.width && facing.1 < self.map.height
                 && self.map.tiles[facing.1][facing.0] == tilemap::Tile::Chest;
 
+            let buddy = self.current_buddy();
             if facing_chest {
                 let buddy = self.current_buddy_name();
                 self.menu_target_id = "chest".into();
@@ -1960,7 +1961,7 @@ impl Game {
                         self.start_dance();
                         return;
                     }
-                    let lines = npc_dialogue_lines(target_ref, &mut self.rng);
+                    let lines = npc_dialogue_lines(target_ref, buddy, &mut self.rng);
                     if self.menu_can_challenge && self.rng.gen::<f32>() < 0.4 {
                         self.activity.pending_challenge = true;
                     }
@@ -2030,9 +2031,9 @@ impl Game {
                 self.menu_can_challenge = !never_challenge;
 
                 if opts.len() == 1 {
-                    let lines = self.companion.as_ref()
-                        .map(|c| npc_dialogue_lines(c, &mut self.rng))
-                        .unwrap_or_default();
+                    // The buddy at your side talks like a buddy on the road,
+                    // not like they're still at home.
+                    let lines = self.companion_small_talk().into_iter().collect();
                     self.start_dialogue(lines);
                     self.set_state(GameState::Dialogue);
                 } else {
@@ -2456,11 +2457,10 @@ impl Game {
         match kind {
             EncounterKind::FlavorDialogue { text } => {
                 // Whoever's tagging along does the chattering — Sparky or the
-                // current NPC buddy.
-                self.start_dialogue(vec![DialogueLine {
-                    speaker: self.current_buddy_name(),
-                    text,
-                }]);
+                // current NPC buddy — sometimes in words of their own.
+                let (buddy, kid) = (self.current_buddy(), self.player_name.clone());
+                let text = Say::new(buddy, &kid).chatter(self.map.id, text, &mut self.rng);
+                self.start_dialogue(vec![DialogueLine { speaker: buddy.name().to_string(), text }]);
                 self.set_state(GameState::Dialogue);
             }
             EncounterKind::FoundDumDum => {
@@ -2631,12 +2631,15 @@ impl Game {
                         // Pull lines first to free the borrow before start_dialogue.
                         // The companion is checked too: a mount you're riding
                         // isn't in the roster, but it's still who you're talking to.
-                        let lines = self.npcs.iter().chain(self.companion.iter())
-                            .find(|n| n.id_str() == self.menu_target_id)
-                            .map(|target| {
-                                let lines = npc_dialogue_lines(target, &mut self.rng);
-                                lines
-                            });
+                        let buddy = self.current_buddy();
+                        let along = self.companion.as_ref().is_some_and(|c| c.id_str() == self.menu_target_id);
+                        let lines = if along {
+                            self.companion_small_talk().map(|l| vec![l])
+                        } else {
+                            self.npcs.iter()
+                                .find(|n| n.id_str() == self.menu_target_id)
+                                .map(|target| npc_dialogue_lines(target, buddy, &mut self.rng))
+                        };
                         if let Some(lines) = lines {
                             if self.menu_can_challenge && self.rng.gen::<f32>() < 0.4 {
                                 self.activity.pending_challenge = true;
@@ -2906,6 +2909,15 @@ impl Game {
             Some(c) => Buddy::Npc(c.kind),
             None => Buddy::Sparky,
         }
+    }
+
+    /// The buddy at the kid's side, chatting in their own road voice. None
+    /// when it's Sparky (he has his own chat) or nobody.
+    fn companion_small_talk(&mut self) -> Option<DialogueLine> {
+        let kind = self.companion.as_ref()?.kind;
+        let kid = self.player_name.clone();
+        let text = Say::new(Buddy::Npc(kind), &kid).small_talk(&mut self.rng);
+        Some(DialogueLine { speaker: kind.display_name().to_string(), text })
     }
 
     /// Scene lines in the voice of whoever's tagging along.

@@ -123,6 +123,221 @@ pub fn voice(buddy: Buddy) -> Voice {
     }
 }
 
+/// What a buddy says out on the road with the kid: random chatter, and what
+/// they say when the kid turns and talks to them. Not their at-home small
+/// talk (that's `npc::dialogue`): the shark following you around isn't
+/// guarding his cove any more. `{kid}` becomes what they call the kid.
+/// No catch-all: a new character needs road lines too.
+pub fn on_the_road(buddy: Buddy) -> &'static [&'static str] {
+    use Buddy::{Npc, Sparky};
+    use NpcKind::*;
+    match buddy {
+        Sparky => &[
+            "BEEP BOOP! I polished my antenna just for you, boss!",
+            "Did you know robots dream about lollipops? I do! Every night!",
+            "Beep bop boop! That's robot for 'you're awesome!'",
+        ],
+        Npc(Sage | SageLab) => &[
+            "Fascinating! Every step we take is a little experiment, {kid}!",
+            "Remind me to write this down. I never write it down.",
+        ],
+        Npc(DreamSage) => &[
+            "Are we awake, {kid}? ...Does it matter, when the numbers are this pretty?",
+            "I followed you out of a dream. Don't tell anyone.",
+        ],
+        Npc(Mommy) => &[
+            "I packed snacks, {kid}! Adventurers need snacks.",
+            "Hold my hand at the crossings, okay? Okay. I'm SO proud of you.",
+        ],
+        Npc(Kid1) => &[
+            "Race you to that tree! ...Okay, YOU win. This time.",
+            "This is the best day EVER, {kid}! Wait till I tell everyone!",
+        ],
+        Npc(Kid2) => &[
+            "I found a shiny pebble. You can have it. If you want.",
+            "Um... I like adventuring with you, {kid}.",
+        ],
+        Npc(Shopkeeper) => &[
+            "Who's minding the shop? ...Oh no. Nobody's minding the shop.",
+            "Out here, everything's free! What a strange idea.",
+        ],
+        Npc(GlitchDog) => &[
+            "walk.exe running! BORK! This is the best walk.exe EVER!",
+            "sniff(grass) returned: SMELLS GREAT. BORK!",
+        ],
+        Npc(GroveSpirit) => &[
+            "My roots haven't stretched like this in a hundred years. Ahh, {kid}.",
+            "Every tree we pass says hello. You just can't hear it. I can.",
+        ],
+        Npc(Pip) => &[
+            "Squeak! Walking in a line is just like walking in a circle, but longer!",
+            "Got any snacks, {kid}? Just asking. Squeak.",
+        ],
+        Npc(Signpost) => &[
+            "Yeehaw! I've pointed at places for YEARS. Now I'm finally GOING to them!",
+            "That way's north, partner. I think. Everything's moving!",
+        ],
+        Npc(ReefShark) => &[
+            "Chomp chomp! Don't worry, {kid}, I only chomp snacks.",
+            "Best adventure ever, pal. Way better than napping. ...Almost.",
+        ],
+        Npc(SeaTurtle) => &[
+            "Slow and steady, little diver. We'll get there.",
+            "I've seen a lot in a hundred years. Never this. Splendid.",
+        ],
+        Npc(Dolphin) => &[
+            "Eee-eee! Race you, {kid}! Ready, set... I already went!",
+            "Watch my flip! ...Okay, it's harder out of the water.",
+        ],
+        Npc(Crab) => &[
+            "Snip snap! I'm walking forwards for you. It's VERY hard.",
+            "If anyone bothers you, {kid}, I've got claws. Tiny ones. But claws.",
+        ],
+        Npc(Jelly) => &[
+            "Wibble wobble... I'm not lost, I'm drifting along with you.",
+            "Don't worry, {kid}, I'm still the no-sting kind!",
+        ],
+        Npc(Octopus) => &[
+            "Eight arms, and I'm holding onto all of this fun!",
+            "Blub blub! I'd hold your hand, {kid}, but which one?",
+        ],
+        Npc(Clam) => &[
+            "Clickety-clack! Want to fling me somewhere? No? Later? Later!",
+            "I'm keeping an eye out for pearls, {kid}. Both eyes!",
+        ],
+        Npc(Anglerfish) => &[
+            "Glow glow! If it gets dark, I've got you, {kid}.",
+            "My light's never been anywhere this bright before!",
+        ],
+        Npc(Eel) => &[
+            "Wiggle wiggle! I know a shortcut. It's wiggly.",
+            "I'm not slimy, {kid}, I'm adventurous!",
+        ],
+        Npc(TurtleElder) => &[
+            "Oh, my old flippers haven't had a walk like this in years, dearie.",
+            "Remind me to tell you about the time I raced a whale.",
+        ],
+        Npc(HermitCrab) => &[
+            "I brought the whole shop! It's on my back. It's always on my back.",
+            "Pearls, friend! Keep an eye out. Business never sleeps.",
+        ],
+        Npc(MoonAlien) => &[
+            "Zorp zorp! Everything's so HEAVY here, Earthling! Boing... boing?",
+            "On the moon this rock would be a pebble. Glorp.",
+        ],
+        Npc(FuelBot) => &[
+            "Glug glug! Fuel levels: full of fun!",
+            "Fuel is friendship, {kid}. ...No, that's still not right. BEEP.",
+        ],
+        Npc(MarsGuardian) => &[
+            "Rok guards you now, {kid}. Rok is very good at guarding.",
+            "Not as red as Mars. But Rok likes it.",
+        ],
+        Npc(StarKeeper) => &[
+            "Twinkle twinkle! Even in the daytime, the stars are up there, starlight.",
+            "I'm mapping where we walk. We're making a new constellation!",
+        ],
+        Npc(StationAlien) => &[
+            "Bleep bloop! Walking is just floating with extra steps!",
+            "Gravity keeps pulling on my feet, {kid}. Rude!",
+        ],
+        Npc(ArcadeAlien) => &[
+            "Oy, bubbeleh, you're getting so tall! Are you eating?",
+            "Who needs a cabinet? Life is the arcade! Oy, what fun!",
+        ],
+        Npc(Toaster) => &[
+            "POP! Oops. I toasted a cloud. Sorry, cloud!",
+            "I'm SO excited, {kid}! POP! See? That's how excited.",
+        ],
+        Npc(SpringBot) => &[
+            "BOING! Hold on, my head's catching up.",
+            "Adventures are great, {kid}! My head can see SO far up here!",
+        ],
+        Npc(Roomba) => &[
+            "Huzzah! A whole new kingdom of crumbs, my good squire!",
+            "Bump. Turn. Bump. Adventure is VERY like cleaning.",
+        ],
+        Npc(TinyBot) => &[
+            "Beep! Beep beep. Beep! (Beep is having the best day.)",
+            "Beep? ...BEEP! (Beep found a ladybug.)",
+        ],
+        Npc(RustyBot) => &[
+            "Back in my day we walked uphill BOTH ways, kiddo. *squeak*",
+            "Don't mind the squeaking. That's just my knees saying hello.",
+        ],
+        Npc(SockBot) => &[
+            "Keep an eye out for a stripy sock, {kid}. He's always missing.",
+            "Left, right, left, right... feet come in PAIRS, just like socks!",
+        ],
+        Npc(LampBot) => &[
+            "Shine on! As long as we're together, it's never dark, {kid}.",
+            "Is that a shadow? Stay close. For... for you. Not for me.",
+        ],
+        Npc(HiccupBot) => &[
+            "*hic* I'm having SO much fun! *hic* That's two hics of fun!",
+            "Scare me, {kid}! Maybe it'll stop my... *HIC!* Never mind.",
+        ],
+        Npc(FridgeBot) => &[
+            "What's a robot's favorite snack? Micro-chips! Cool cool cool.",
+            "Feeling warm, {kid}? Stand by my door. It's open anyway.",
+        ],
+        Npc(WashBot) => &[
+            "Swish swoosh! If you get muddy, I'll wash you. You'll come out pink!",
+            "Spinning helps me think, {kid}. I'm thinking about adventure!",
+        ],
+        Npc(BellBot) => &[
+            "DING DONG! Sorry. DING! I'm just SO happy to be here, {kid}!",
+            "Every door we pass, I want to ring it. I'm being VERY good.",
+        ],
+        Npc(MopBot) => &[
+            "Is that a puddle up ahead?! ...Oh. A shadow. Phew!",
+            "Swish swish! I'll keep our path tidy, {kid}. Unless it's wet.",
+        ],
+        Npc(Boombox) => &[
+            "Boom-chicka-boom! Every adventure needs a soundtrack, {kid}!",
+            "Left foot, right foot, that's a beat! Keep it up!",
+        ],
+        Npc(Sprocket) => &[
+            "Oh, how romantic! An adventure, darling! Rivet will be SO jealous.",
+            "My veil keeps blowing in my face. Worth it!",
+        ],
+        Npc(Rivet) => &[
+            "Hip hip hooray! My top hat has never been on an adventure!",
+            "My rivets are rattling, {kid}. The GOOD kind of rattling.",
+        ],
+        Npc(CtrlBand | CtrlKenkenLevel | CtrlCraReset | CtrlIntroReset | CtrlTriggerKenken
+            | CtrlTriggerPattern | CtrlTriggerBalance | CtrlTriggerSudoku | CtrlTriggerChallenge
+            | CtrlManipulatives | CtrlToggleEncounters | CtrlTriggerEncounter | CtrlToggleQuest
+            | CtrlStartQuest) => &["Hello there!"],
+    }
+}
+
+/// A body out of its element says so: a fish on dry land, a robot down deep,
+/// a space alien under a blue sky. Plain area-neutral chatter otherwise.
+fn out_of_element(body: Body, area: &str) -> &'static [&'static str] {
+    let underwater = matches!(area, "reef" | "trench");
+    let space = matches!(area, "space_hub" | "moon" | "mars" | "asteroid_base");
+    match body {
+        Body::Sea if !underwater && !space => &[
+            "It's SO dry up here! Good thing I brought my bubble.",
+            "So THIS is what air is like. It's very... airy.",
+        ],
+        Body::Sea if space => &["Space is like the deep trench, but with MORE stars!"],
+        Body::Robot if underwater => &[
+            "Checking my seals... still watertight! Hooray!",
+            "Glub! Every bubble that comes out of me is a tiny cheer.",
+        ],
+        Body::Alien if !space => &[
+            "The sky here is BLUE! Where do you keep all the stars in the daytime?",
+            "Everything's so heavy on this planet! I love it!",
+        ],
+        Body::Spirit | Body::Land | Body::Post if underwater => &[
+            "I'm underwater! I can't believe I'm underwater!",
+        ],
+        _ => &[],
+    }
+}
+
 /// Upper-case the first letter, for a word that starts a sentence.
 fn cap(s: &str) -> String {
     let mut c = s.chars();
@@ -259,6 +474,25 @@ impl<'a> Say<'a> {
         )
     }
 
+    /// A line out on the road, in this buddy's own words: what they say when
+    /// the kid talks to them.
+    pub fn small_talk(&self, rng: &mut impl rand::Rng) -> String {
+        let lines = on_the_road(self.buddy);
+        lines[rng.gen_range(0..lines.len())].replace("{kid}", &self.kid())
+    }
+
+    /// Random chatter while exploring `area`. Half the time it's the area's
+    /// own line (`neutral`, written for any voice); otherwise it's this
+    /// buddy's own road line, or a word about being out of their element.
+    pub fn chatter(&self, area: &str, neutral: String, rng: &mut impl rand::Rng) -> String {
+        if rng.gen_bool(0.5) { return neutral; }
+        let element = out_of_element(self.voice.body, area);
+        let road = on_the_road(self.buddy);
+        let i = rng.gen_range(0..element.len() + road.len());
+        let line = if i < element.len() { element[i] } else { road[i - element.len()] };
+        line.replace("{kid}", &self.kid())
+    }
+
     /// Facing a locked chest.
     pub fn chest(&self) -> String {
         format!("{} A treasure chest! But it has a LOCK! We need to solve the puzzle to open it!", self.voice.whee)
@@ -376,5 +610,33 @@ mod tests {
         assert!(oak[0].contains("My old grove"), "{}", oak[0]);
         let bork = Say::new(Buddy::Npc(NpcKind::GlitchDog), "Yitzy").entering("doghouse");
         assert!(bork[0].contains("compiled"), "{}", bork[0]);
+    }
+
+    #[test]
+    fn every_buddy_has_road_lines_in_their_own_words() {
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::SmallRng::seed_from_u64(42);
+        for buddy in everyone() {
+            let say = Say::new(buddy, "Yitzy");
+            for _ in 0..20 {
+                for line in [say.small_talk(&mut rng), say.chatter("reef", "neutral".into(), &mut rng),
+                             say.chatter("overworld", "neutral".into(), &mut rng)] {
+                    assert!(!line.trim().is_empty() && !line.contains('{'), "{buddy:?}: {line:?}");
+                    if voice(buddy).calls != Calls::Boss {
+                        assert!(!line.to_lowercase().contains("boss"), "{buddy:?} says boss: {line}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_fish_out_of_water_notices() {
+        use rand::SeedableRng;
+        let mut rng = rand::rngs::SmallRng::seed_from_u64(7);
+        let say = Say::new(Buddy::Npc(NpcKind::Dolphin), "Yitzy");
+        let heard: Vec<String> = (0..60).map(|_| say.chatter("overworld", "neutral".into(), &mut rng)).collect();
+        assert!(heard.iter().any(|l| l.contains("dry up here") || l.contains("what air is like")), "{heard:?}");
+        assert!(heard.iter().any(|l| l == "neutral"), "the area's own lines still come up");
     }
 }
