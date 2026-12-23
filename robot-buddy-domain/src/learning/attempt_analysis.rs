@@ -49,6 +49,8 @@ pub struct Report {
     pub skip_counting: MinigameLine,
     /// Sockbot's Sock Shop, one handed-over order per record.
     pub pairing: MinigameLine,
+    /// The wedding dance, one dance per record.
+    pub distance: MinigameLine,
 }
 
 /// A minigame's own skill line, kept out of the arithmetic lines: every try
@@ -150,7 +152,9 @@ pub fn analyze(records: &[AttemptRecord]) -> Report {
     all.sort_by(|x, y| x.at.total_cmp(&y.at).then(x.play_secs.total_cmp(&y.play_secs)));
     let (hops, rs): (Vec<&AttemptRecord>, Vec<&AttemptRecord>) = all.into_iter().partition(|r| r.is_skip_counting());
     let (socks, rs): (Vec<&AttemptRecord>, Vec<&AttemptRecord>) = rs.into_iter().partition(|r| r.is_pairing());
+    let (dances, rs): (Vec<&AttemptRecord>, Vec<&AttemptRecord>) = rs.into_iter().partition(|r| r.is_dancing());
     Report {
+        distance: minigame_line(&dances),
         skip_counting: minigame_line(&hops),
         pairing: minigame_line(&socks),
         attempts: rs.len(),
@@ -398,7 +402,7 @@ fn write_minigame(f: &mut fmt::Formatter<'_>, title: &str, tries: &str, hit: &st
 impl fmt::Display for Report {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         writeln!(f, "{} challenges", self.attempts)?;
-        if self.attempts == 0 && self.skip_counting.tries == 0 && self.pairing.tries == 0 {
+        if self.attempts == 0 && self.skip_counting.tries == 0 && self.pairing.tries == 0 && self.distance.tries == 0 {
             return Ok(());
         }
 
@@ -436,6 +440,7 @@ impl fmt::Display for Report {
 
         write_minigame(f, "Skip counting (Shelly's Pearl Hop, every toss)", "tosses", "on the pearl", &self.skip_counting)?;
         write_minigame(f, "Pairing (Sockbot's Sock Shop, every order)", "orders", "right pairs", &self.pairing)?;
+        write_minigame(f, "Distances (the wedding dance, every dance)", "dances", "on the partner", &self.distance)?;
 
         let w = &self.workspace;
         writeln!(f, "\nHands-on workspace")?;
@@ -598,6 +603,19 @@ mod tests {
         assert_eq!(rep.pairing.tries, 2);
         assert_eq!(rep.skip_counting.tries, 0);
         assert!(rep.to_string().contains("Pairing"));
+    }
+
+    #[test]
+    fn dances_report_as_distance_not_arithmetic() {
+        let mut d = attempt(5, 12, 7, 4000);
+        d.operation = Operation::Sub;
+        d.format = "dance_gap".into();
+        let rep = analyze(&[d.clone(), d, attempt(2, 3, 5, 3000)]);
+        assert_eq!(rep.attempts, 1, "only the real challenge counts as a challenge");
+        assert!(rep.operations.iter().all(|o| o.operation != Operation::Sub));
+        assert_eq!(rep.distance.tries, 2);
+        assert_eq!(rep.pairing.tries, 0);
+        assert!(rep.to_string().contains("Distances"));
     }
 
     #[test]

@@ -21,7 +21,6 @@ use band::Band;
 use common::{Harness, SCREEN};
 use reel::{Frame, Output};
 use robot_buddy_game::audio::music::Cue;
-use robot_buddy_game::draw::{draw_rectangle, draw_text, measure_text, Color};
 use robot_buddy_game::game::GameState;
 use robot_buddy_game::input::{FrameInput, KeyCode};
 use robot_buddy_game::npc;
@@ -34,7 +33,7 @@ struct Tour {
     h: Harness,
     frames: Vec<Frame>,
     band: Band,
-    /// A caption in the corner: where we are and what's playing.
+    /// Where the tour is (no longer drawn: the game never shows what is playing).
     caption: Option<String>,
 }
 
@@ -47,7 +46,6 @@ impl Tour {
         let time = self.frames.len() as f64 * DT as f64;
         Frame::begin(SCREEN, time);
         self.h.game.render(SCREEN, input);
-        self.draw_caption();
         self.frames.push(Frame::capture(&self.h.game, SCREEN, time));
     }
 
@@ -63,17 +61,6 @@ impl Tour {
         }
     }
 
-    fn draw_caption(&self) {
-        let Some(place) = &self.caption else { return };
-        let tune = self.h.game.music().map(|t| t.song().title).unwrap_or_default();
-        let text = &format!("{place}  ♪ {tune}");
-        // Bottom left: the settings gear lives bottom right.
-        let (_, sh) = SCREEN;
-        let size = 24.0;
-        let w = measure_text(text, None, size as u16, 1.0).width;
-        draw_rectangle(12.0, sh - 54.0, w + 24.0, 40.0, Color::new(0.05, 0.04, 0.12, 0.8));
-        draw_text(text, 24.0, sh - 26.0, size, Color::new(1.0, 0.84, 0.25, 1.0));
-    }
 
     fn caption(&mut self, place: &str) {
         self.caption = Some(place.into());

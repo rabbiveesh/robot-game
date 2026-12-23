@@ -137,6 +137,12 @@ impl AttemptRecord {
         self.format.starts_with("socks_")
     }
 
+    /// A dance at the wedding: distances on a number line, the dance's own
+    /// skill, kept out of the arithmetic lines.
+    pub fn is_dancing(&self) -> bool {
+        self.format.starts_with("dance_")
+    }
+
     /// Identity for de-duplicating records that appear in several exports.
     pub fn key(&self) -> (u64, u32, i32, i32) {
         (self.at.to_bits(), self.play_secs.to_bits(), self.a, self.b)

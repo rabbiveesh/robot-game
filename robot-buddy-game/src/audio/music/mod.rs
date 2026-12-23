@@ -231,6 +231,10 @@ pub fn buddy_style(buddy: Buddy) -> Style {
         Npc(WashBot) => Style::feel(Samba).mix(SOFT_DRUMS),
         Npc(BellBot) => Style::feel(Samba).tuned(Tuning::Just),
         Npc(MopBot) => Style::feel(Rock).mix(SOFT_DRUMS),
+        // The wedding party.
+        Npc(Sprocket) => Style::feel(Bossa).mix(LEAD_OUT),
+        Npc(Rivet) => Style::feel(Rock).mix(BIG_BOTTOM),
+        Npc(Boombox) => Style::feel(Funk).mix(BIG_BOTTOM),
         // The dev control room's switches never tag along.
         Npc(CtrlBand | CtrlKenkenLevel | CtrlCraReset | CtrlIntroReset | CtrlTriggerKenken
             | CtrlTriggerPattern | CtrlTriggerBalance | CtrlTriggerSudoku | CtrlTriggerChallenge

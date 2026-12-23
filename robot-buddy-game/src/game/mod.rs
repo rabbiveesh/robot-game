@@ -45,6 +45,7 @@ use robot_buddy_domain::logic::descent::{
 };
 use robot_buddy_domain::logic::pearl_hop::HopStage;
 use robot_buddy_domain::logic::socks::SockStage;
+use robot_buddy_domain::logic::dance::DanceStage;
 use robot_buddy_domain::logic::shooter::{
     ShooterSession, ShooterAction, ShooterPhase, ShotSource, shooter_reducer,
 };
@@ -69,13 +70,14 @@ use crate::npc::{self, NpcKind, npc_dialogue_lines};
 use crate::ui;
 use crate::ui::dialogue::{DialogueBox, DialogueLine};
 use crate::ui::title_screen::{TitleAction, NewGameAction, NewGameForm};
-use crate::ui::hud::{DumDumHud, PearlHud, DebugOverlay};
+use crate::ui::hud::{DumDumHud, PearlHud, ToffeeHud, DebugOverlay};
 use crate::ui::interaction_menu::MenuOption;
 use crate::save::{self, CompanionSave, DiveReturn, SaveBackend, SaveData, SaveSlots, Gender};
 use crate::audio;
 use crate::session;
 use crate::input::FrameInput;
 
+mod dance;
 mod descent;
 mod socks;
 mod pearl_hop;
@@ -85,6 +87,7 @@ mod shop;
 
 pub use self::pearl_hop::{ActivePearlHop, DemoStep, PEARL_HOP_DEMO};
 pub use self::socks::{ActiveSocks, SOCK_CLEAN_BONUS, SOCK_PAY};
+pub use self::dance::ActiveDance;
 use self::puzzles::{start_balance, start_kenken, start_pattern, start_sudoku};
 
 pub const GAME_W: f32 = 960.0;
@@ -123,6 +126,8 @@ pub enum GameState {
     PearlHop,
     /// Sockbot's Sock Shop: socks for robots, in pairs.
     SockShop,
+    /// The wedding dance in Robot Land: steps on a number-line dance floor.
+    WeddingDance,
     Quest,
     /// The Goyish Map's number-bond space shooter (real-time minigame).
     Shooter,
@@ -166,6 +171,7 @@ struct Activities {
     descent: Option<ActiveDescent>,
     pearl_hop: Option<ActivePearlHop>,
     socks: Option<ActiveSocks>,
+    dance: Option<ActiveDance>,
     quest: Option<ActiveQuest>,
     /// A random encounter's challenge is queued to open.
     pending_challenge: bool,
@@ -514,6 +520,19 @@ pub enum GameEvent {
     SockShopWon { stage: SockStage, tries: u8, dum_dums: u32 },
     /// The kid left the Sock Shop.
     SockShopLeft,
+    /// Boombox called the next dance: the stage the kid's band dances, and
+    /// the steps it takes.
+    DanceStarted { stage: DanceStage, steps: u16 },
+    /// A dance was danced. `landed` is whether it ended on the partner.
+    /// Silent assessment — never shown to the kid.
+    DanceDanced { stage: DanceStage, steps: u16, needed: u16, landed: bool },
+    /// Landed on the partner: toffees flew and the kid caught `toffees`.
+    /// `tries` counts this dance's goes (1 = clean).
+    DanceWon { stage: DanceStage, tries: u8, toffees: u32 },
+    /// The kid left the wedding dance.
+    DanceLeft,
+    /// A toffee went to Sparky and a Dum Dum came back.
+    ToffeeGiven { toffees_left: u32, dum_dums: u32 },
     /// Pearls credited to the kid, from any source (Pearl Hop, a clean dive).
     PearlsAwarded { amount: u32 },
     SudokuStarted { grid_size: u8, source: String },
@@ -571,6 +590,9 @@ pub struct Game {
     /// dives; spent at Hermie's stall in the trench.
     pub pearls: u32,
     pearl_hud: PearlHud,
+    /// Toffees caught at the wedding; Sparky swaps each for a Dum Dum.
+    pub toffees: u32,
+    toffee_hud: ToffeeHud,
     /// Wander cooldown for parked Sparky. Ticks down only while parked AND
     /// the player is on his home map; reset to a small initial delay on
     /// park so he doesn't twitch on the same frame he's swapped out.
@@ -743,6 +765,8 @@ impl Game {
             track_toast: None,
             pearls: 0,
             pearl_hud: PearlHud::new(),
+            toffees: 0,
+            toffee_hud: ToffeeHud::new(),
             sparky_wander_cooldown: 0.0,
             dreaming: false,
             game_time: 0.0,
@@ -837,6 +861,7 @@ impl Game {
             | GameState::Quest => Track::Thinking,
             GameState::PearlHop | GameState::SockShop | GameState::Shooter => Track::Playtime,
             GameState::Descent => Track::Undersea,
+            GameState::WeddingDance => Track::Wedding,
             _ => track_for_map(self.map.id),
         })
     }
@@ -956,6 +981,11 @@ impl Game {
         self.npcs.iter().chain(self.companion.iter())
             .find(|n| n.id_str() == id && n.pearl_hop)
             .map(|n| pearl_hop::pearl_hop_base(n.home_map))
+    }
+
+    /// Is `id` someone at the wedding here (or tagging along)?
+    fn wedding_host(&self, id: &str) -> bool {
+        self.npcs.iter().chain(self.companion.iter()).any(|n| n.id_str() == id && n.wedding)
     }
 
     /// Does `id` name the Sock Shop's keeper here (or tagging along)?
@@ -1089,6 +1119,7 @@ impl Game {
         }
         self.dum_dum_hud.update(dt);
         self.pearl_hud.update(dt);
+        self.toffee_hud.update(dt);
         if let Some((_, ref mut t)) = self.track_toast {
             *t -= dt;
             if *t <= 0.0 { self.track_toast = None; }
@@ -1238,6 +1269,7 @@ impl Game {
             GameState::Descent => { self.step_descent(input, dt); false }
             GameState::PearlHop => { self.step_pearl_hop(input, dt, screen); false }
             GameState::SockShop => { self.step_sock_shop(input, dt); false }
+            GameState::WeddingDance => { self.step_dance(input, dt); false }
             GameState::Quest => { self.step_quest(input); false }
         }
     }
@@ -1846,6 +1878,8 @@ impl Game {
                 let hop_base = target_ref.pearl_hop.then(|| pearl_hop::pearl_hop_base(target_ref.home_map));
                 // Sockbot's "Talk" is the Sock Shop.
                 let sock_shop = target_ref.sock_shop;
+                // At the wedding, "Talk" is the dance.
+                let wedding = target_ref.wedding;
                 let target_id = target_kind.as_str().to_string();
                 let target_name = target_kind.display_name().to_string();
 
@@ -1905,7 +1939,7 @@ impl Game {
                     runs_dive: Some(is_dive),
                     wears_color_change: Some(self.wears_color_change(&target_id)),
                 };
-                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32 };
+                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32, toffees: self.toffees };
                 let opts = interaction_options::get_interaction_options(&npc_info, &player_st);
 
                 self.menu_target_id = target_id;
@@ -1919,6 +1953,10 @@ impl Game {
                     }
                     if sock_shop {
                         self.start_sock_shop();
+                        return;
+                    }
+                    if wedding {
+                        self.start_dance();
                         return;
                     }
                     let lines = npc_dialogue_lines(target_ref, &mut self.rng);
@@ -1947,7 +1985,7 @@ impl Game {
                     runs_dive: None,
                     wears_color_change: Some(self.wears_color_change("sparky")),
                 };
-                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32 };
+                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32, toffees: self.toffees };
                 let opts = interaction_options::get_interaction_options(&npc_info, &player_st);
                 self.menu_target_id = "sparky".into();
                 self.menu_target_name = "Sparky".into();
@@ -1984,7 +2022,7 @@ impl Game {
                     runs_dive: None,
                     wears_color_change: Some(self.wears_color_change(kind.as_str())),
                 };
-                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32 };
+                let player_st = PlayerState { dum_dums: self.dum_dums, swag_worn: self.player_swag().len() as u32, toffees: self.toffees };
                 let opts = interaction_options::get_interaction_options(&npc_info, &player_st);
                 self.menu_target_id = kind.as_str().to_string();
                 self.menu_target_name = kind.display_name().to_string();
@@ -2584,6 +2622,10 @@ impl Game {
                         // Talking to Sockbot IS the Sock Shop.
                         self.start_sock_shop();
                         return;
+                    } else if self.wedding_host(&self.menu_target_id.clone()) {
+                        // Talking to anyone at the wedding is a dance.
+                        self.start_dance();
+                        return;
                     } else {
                         // Pull lines first to free the borrow before start_dialogue.
                         // The companion is checked too: a mount you're riding
@@ -2669,6 +2711,9 @@ impl Game {
                 "swag" => self.open_swag(false),
                 // Same panel, straight to the swatches for this buddy.
                 "recolor" => self.open_swag(true),
+                "toffee" => {
+                    self.give_sparky_toffee();
+                }
                 "give" => {
                     if !give::can_give(self.dum_dums) {
                         self.set_state(GameState::Playing);
@@ -3739,6 +3784,11 @@ impl Game {
         if self.pearls > 0 {
             self.pearl_hud.draw(self.pearls, screen);
         }
+        // Toffees — only once the kid has caught any, under the pearls.
+        if self.toffees > 0 {
+            let y = if self.pearls > 0 { 112.0 } else { 62.0 };
+            self.toffee_hud.draw(self.toffees, y, screen);
+        }
         // A brief floating cheer after hopping to the pearl.
         if let Some((ref msg, _)) = self.track_toast {
             let (sw, _) = screen;
@@ -3808,6 +3858,7 @@ impl Game {
                 .map(|_| ui::shooter::FooterView),
             descent: self.activity.descent.as_ref().map(|ad| ui::descent::DescentView::new(&ad.session, ad.message.as_deref())),
             socks: self.sock_view(),
+            dance: self.dance_view(),
             challenge: self
                 .shown_challenge()
                 .filter(|_| in_world)
@@ -3914,6 +3965,7 @@ impl Game {
             math_band: None,
             dum_dums: self.dum_dums,
             pearls: self.pearls,
+            toffees: self.toffees,
             play_time: self.play_time,
             timestamp: 0,
             gifts_given: self.gifts_given.clone(),
@@ -3948,6 +4000,7 @@ impl Game {
         self.profile = save_data.profile.clone();
         self.dum_dums = save_data.dum_dums;
         self.pearls = save_data.pearls;
+        self.toffees = save_data.toffees;
         self.play_time = save_data.play_time;
         self.gifts_given = save_data.gifts_given.clone();
         self.wardrobe = save_data.wardrobe.clone();

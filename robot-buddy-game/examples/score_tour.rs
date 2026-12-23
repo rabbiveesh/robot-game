@@ -15,12 +15,9 @@ mod band;
 mod reel;
 
 use band::Band;
-use bandstand::live::feel::Feel;
-use bandstand::tuning::Tuning;
 use common::{Harness, SCREEN};
 use reel::{Frame, Output};
 use robot_buddy_game::audio::music::Cue;
-use robot_buddy_game::draw::{draw_rectangle, draw_text, measure_text, Color};
 use robot_buddy_game::game::GameState;
 use robot_buddy_game::input::{FrameInput, KeyCode};
 use robot_buddy_game::npc::{self, NpcKind};
@@ -45,7 +42,6 @@ impl Tour {
         let time = self.frames.len() as f64 * DT as f64;
         Frame::begin(SCREEN, time);
         self.h.game.render(SCREEN, input);
-        self.draw_caption();
         self.frames.push(Frame::capture(&self.h.game, SCREEN, time));
     }
 
@@ -59,44 +55,7 @@ impl Tour {
         self.frame(&FrameInput::empty().with_key_pressed(key));
     }
 
-    /// What the band is doing, in words, for the caption.
-    fn band_words(&self) -> String {
-        let cue: Cue = self.h.game.music_cue();
-        let a = cue.arrangement();
-        let feel = match a.feel {
-            None | Some(Feel::Swing) => "as written",
-            Some(Feel::Bossa) => "bossa",
-            Some(Feel::Samba) => "samba",
-            Some(Feel::Rock) => "rock",
-            Some(Feel::Funk) => "funk",
-        };
-        let tuning = match a.tuning {
-            Some(Tuning::Drunk) => ", wobbly tuning",
-            Some(Tuning::Just) => ", just tuning",
-            Some(Tuning::Tet7) => ", 7-note tuning",
-            Some(Tuning::Harmonic) => ", harmonic tuning",
-            _ => "",
-        };
-        let mood = if cue.gentle {
-            " · gentle band".to_string()
-        } else if cue.tired > 0 {
-            format!(" · battery -{}", cue.tired)
-        } else {
-            String::new()
-        };
-        format!("{}: {feel}{tuning}{mood}", self.h.game.current_buddy_name())
-    }
 
-    fn draw_caption(&self) {
-        let tune = self.h.game.music().map(|t| t.song().title).unwrap_or_default();
-        let lines = [format!("{}  ♪ {tune}", self.place), self.band_words()];
-        let (_, sh) = SCREEN;
-        let size = 22.0;
-        let w = lines.iter().map(|l| measure_text(l, None, size as u16, 1.0).width).fold(0.0, f32::max);
-        draw_rectangle(12.0, sh - 84.0, w + 24.0, 70.0, Color::new(0.05, 0.04, 0.12, 0.82));
-        draw_text(&lines[0], 24.0, sh - 56.0, size, Color::new(1.0, 0.84, 0.25, 1.0));
-        draw_text(&lines[1], 24.0, sh - 26.0, size, Color::new(0.75, 0.95, 1.0, 1.0));
-    }
 
     /// Put the hero (and whoever's tagging along) at a spot on another map.
     fn warp(&mut self, map: &'static str, at: (usize, usize), place: &str) {

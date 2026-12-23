@@ -55,6 +55,7 @@ pub enum Tile {
     ScrapHeap = 40,  // solid junk pile; there is always a sock in it
     Circuit = 41,    // walkable glowing circuit-board path
     BotPad = 42,     // marker: Gizmo's lab ⇄ Robot Land teleporter
+    DanceFloor = 43, // walkable light-up squares (the wedding's dance floor)
     // Glitch-only tiles (doghouse)
     Glitch95 = 95,
     Glitch96 = 96,
@@ -765,6 +766,7 @@ impl Map {
     pub fn robot_land() -> Self {
         // # gear wall · . floor · S scrap · i circuit · > conveyor · o oil
         // B bot pad · $ chest · R roof · H house wall · w window · D door
+        // d the wedding's light-up dance floor
         // The factory floor up top; the village street of robot houses below,
         // each door leading into a house with two more robots in it.
         const ROWS: [&str; 26] = [
@@ -781,11 +783,11 @@ impl Map {
             "#####.......i......#################",
             "#...........i......................#",
             "#..S...iiiiiiiiiii..S..............#",
-            "#......i.........i..........S......#",
-            "#..........o.......................#",
-            "#..................................#",
-            "#..S..o....S.....o..S.........o..S.#",
-            "#..................................#",
+            "#......i.........i....dddddddddd...#",
+            "#..........o..........dddddddddd...#",
+            "#.....................dddddddddd...#",
+            "#..S..o....S.....o..S.dddddddddd.S.#",
+            "#.....................dddddddddd...#",
             "#..................................#",
             "#..RRRRR......RRRRR......RRRRR.....#",
             "#..HwHwH......HwHwH......HwHwH.....#",
@@ -816,6 +818,7 @@ impl Map {
             'H' => Tile::HouseWall,
             'w' => Tile::Window,
             'D' => Tile::Door,
+            'd' => Tile::DanceFloor,
             _ => Tile::MetalFloor,
         }).collect()).collect();
         Map { id: "robot_land", width: tiles[0].len(), height: tiles.len(), render_mode: RenderMode::Robotic, tiles }
@@ -943,7 +946,7 @@ pub fn tile_color(tile: Tile, mode: RenderMode, time: f32) -> Color {
             Tile::GlitchWall => dream_dark,
             Tile::MetalFloor | Tile::Conveyor | Tile::Circuit | Tile::OilSlick => dream_grass,
             Tile::GearWall | Tile::ScrapHeap => dream_dark,
-            Tile::BotPad => dream_cream,
+            Tile::BotPad | Tile::DanceFloor => dream_cream,
         };
     }
 
@@ -1034,6 +1037,7 @@ fn tile_color_robotic(tile: Tile) -> Color {
         Tile::ScrapHeap  => Color::from_rgba(150, 166, 182, 255), // floor under the junk
         Tile::Circuit    => Color::from_rgba(34, 104, 74, 255),   // circuit-board green
         Tile::BotPad     => Color::from_rgba(70, 52, 110, 255),   // teleporter purple
+        Tile::DanceFloor => Color::from_rgba(60, 40, 90, 255),    // party purple
         Tile::Chest      => Color::from_rgba(150, 166, 182, 255),
         Tile::HouseWall | Tile::Door | Tile::Window => house_palette(RenderMode::Robotic).0,
         Tile::Roof       => Color::from_rgba(70, 110, 190, 255),   // blue tin roof
@@ -1120,6 +1124,7 @@ fn tile_color_normal(tile: Tile) -> Color {
         Tile::Circuit   => Color::from_rgba(34, 104, 74, 255),
         // In the lab the pad sits on wood, so its base is the floor's.
         Tile::BotPad    => Color::from_rgba(161, 136, 127, 255),
+        Tile::DanceFloor => Color::from_rgba(60, 40, 90, 255),
     }
 }
 
@@ -1279,6 +1284,23 @@ fn seeded_random(x: f32, y: f32, seed: i32) -> f32 {
     (h & 0x7fffffff) as f32 / 0x7fffffff as f32
 }
 
+/// The wedding's dance floor: each tile a 2×2 of squares that light up in
+/// turn, in party colours, chasing across the floor.
+fn draw_dance_floor_detail(x: f32, y: f32, time: f32) {
+    const LIGHTS: [(u8, u8, u8); 4] = [(240, 90, 160), (255, 210, 60), (90, 200, 255), (120, 230, 120)];
+    let half = TILE_SIZE / 2.0;
+    let (tx, ty) = ((x / TILE_SIZE).round() as i32, (y / TILE_SIZE).round() as i32);
+    let beat = (time * 2.0).floor() as i32; // 120 bpm
+    for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+        let k = (tx * 2 + dx + ty * 2 + dy + beat).rem_euclid(4) as usize;
+        let (r, g, b) = LIGHTS[k];
+        let lit = (tx * 2 + dx + ty * 2 + dy + beat).rem_euclid(3) == 0;
+        let a = if lit { 235 } else { 120 };
+        let (sx, sy) = (x + dx as f32 * half, y + dy as f32 * half);
+        draw_rectangle(sx + 1.5, sy + 1.5, half - 3.0, half - 3.0, Color::from_rgba(r, g, b, a));
+    }
+}
+
 fn draw_tile_detail(tile: Tile, x: f32, y: f32, time: f32, mode: RenderMode) {
     // Skip details for glitch tiles
     if mode.is_glitchy() && is_glitch_tile(tile) { return; }
@@ -1327,6 +1349,7 @@ fn draw_tile_detail(tile: Tile, x: f32, y: f32, time: f32, mode: RenderMode) {
         Tile::ScrapHeap => { draw_metal_floor_detail(x, y); draw_scrap_heap_detail(x, y, time) }
         Tile::Circuit   => draw_circuit_detail(x, y, time),
         Tile::BotPad    => draw_bot_pad_detail(x, y, time),
+        Tile::DanceFloor => draw_dance_floor_detail(x, y, time),
         _               => {}
     }
 }

@@ -20,6 +20,8 @@ pub enum Beacon {
     Dive,
     /// Sockbot's Sock Shop.
     Sock,
+    /// The wedding dance.
+    Dance,
 }
 
 const RIM: Color = Color::new(0.05, 0.10, 0.22, 0.9);
@@ -33,6 +35,7 @@ pub fn draw_beacon(x: f32, y: f32, time: f32, beacon: Beacon) {
         Beacon::Pearl => 0.0,
         Beacon::Dive => 1.7,
         Beacon::Sock => 0.9,
+        Beacon::Dance => 2.3,
     };
 
     // Bubble ring round the host's middle, drifting slowly round.
@@ -100,6 +103,17 @@ pub fn draw_beacon(x: f32, y: f32, time: f32, beacon: Beacon) {
             draw_rectangle(sx, sy + br * 0.62, sw + br * 0.42, br * 0.42, pink);
             draw_rectangle(sx, sy, sw, br * 0.2, WHITE);
             draw_rectangle(sx, sy + br * 0.34, sw, br * 0.12, WHITE);
+        }
+        Beacon::Dance => {
+            // A pair of joined eighth notes, rocking to the beat.
+            let rock = (t * 4.0).sin() * 0.12;
+            let (l, r) = (bx - br * 0.32, bx + br * 0.34);
+            let (top, foot) = (by - br * 0.55 + rock * 10.0, by + br * 0.38);
+            draw_line(l + br * 0.16, top + 2.0, l + br * 0.16, foot, 3.0, RIM);
+            draw_line(r + br * 0.16, top - 2.0, r + br * 0.16, foot - 3.0, 3.0, RIM);
+            draw_line(l + br * 0.16, top + 2.0, r + br * 0.16, top - 2.0, 5.0, RIM);
+            draw_ellipse(l, foot, br * 0.22, br * 0.17, -20.0, RIM);
+            draw_ellipse(r, foot - 3.0, br * 0.22, br * 0.17, -20.0, RIM);
         }
     }
     // A little tail pointing down at the host, so the badge is clearly theirs.
