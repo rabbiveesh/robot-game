@@ -9,3 +9,4 @@ pub mod patterns;
 pub mod shooter;
 pub mod sudoku;
 pub mod socks;
+pub mod dance;

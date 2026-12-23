@@ -377,6 +377,44 @@ fn record() -> Shots {
         }
     }
 
+    // ── Robot Land's wedding: the dance floor, then the dance at every stage ──
+    {
+        use robot_buddy_game::ui::dance::DanceId;
+        use robot_buddy_game::ui::UiAction;
+        let mut h = Harness::new(19);
+        h.start_dev_game();
+        h.game.map = Map::robot_land();
+        h.game.npcs = npc_mod::npcs_for_map("robot_land");
+        h.game.npcs_offstage.clear();
+        for n in h.game.npcs.iter_mut() { n.wanders = false; }
+        h.warp_to(30, 18);
+        h.advance(20);
+        shots.snap_game("46_wedding_floor", &mut h);
+        for band in [1u8, 3, 5, 7] {
+            h.game.profile.math_band = band;
+            h.open_wedding_dance(NpcKind::Boombox);
+            let need = h.dance_round().steps_needed();
+            // A couple of steps picked, short of the partner.
+            for _ in 0..need.saturating_sub(1).min(3) {
+                h.tap(UiAction::Dance(DanceId::More(1)));
+            }
+            shots.snap_game(&format!("47_dance_band{band}"), &mut h);
+            // Mid-dance.
+            let left = need - h.game.active_dance().unwrap().session.steps;
+            for _ in 0..left {
+                h.tap(UiAction::Dance(DanceId::More(1)));
+            }
+            h.tap(UiAction::Dance(DanceId::Go));
+            h.advance(4);
+            shots.snap_game(&format!("48_dance_band{band}_dancing"), &mut h);
+            // The toffee shower.
+            h.wait_for_dance();
+            h.advance(30);
+            shots.snap_game(&format!("49_dance_band{band}_toffees"), &mut h);
+            h.tap(UiAction::Dance(DanceId::Leave));
+        }
+    }
+
     // ── Panels drawn directly: a 4-line dialogue and a wrapped word problem ──
     {
         use robot_buddy_game::ui::dialogue::{DialogueBox, DialogueLine};

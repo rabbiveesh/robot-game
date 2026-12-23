@@ -76,6 +76,13 @@ pub enum NpcKind {
     BellBot,
     /// Mopsy, a mop who is terrified of puddles.
     MopBot,
+    // Robot Land's wedding.
+    /// Boombox, the bandleader: a boom box on legs who calls the dances.
+    Boombox,
+    /// Sprocket, the bride: a gear-shaped robot in a veil.
+    Sprocket,
+    /// Rivet, the groom: a riveted tin robot in a top hat.
+    Rivet,
     CtrlBand,
     CtrlKenkenLevel,
     CtrlCraReset,
@@ -139,6 +146,9 @@ impl NpcKind {
             NpcKind::WashBot => "wash_bot",
             NpcKind::BellBot => "bell_bot",
             NpcKind::MopBot => "mop_bot",
+            NpcKind::Boombox => "boombox",
+            NpcKind::Sprocket => "sprocket",
+            NpcKind::Rivet => "rivet",
             NpcKind::CtrlBand => "ctrl_band",
             NpcKind::CtrlKenkenLevel => "ctrl_kenken_level",
             NpcKind::CtrlCraReset => "ctrl_cra_reset",
@@ -209,6 +219,9 @@ impl NpcKind {
             NpcKind::WashBot => "Bubbles",
             NpcKind::BellBot => "Ding-Dong",
             NpcKind::MopBot => "Mopsy",
+            NpcKind::Boombox => "Boombox",
+            NpcKind::Sprocket => "Sprocket",
+            NpcKind::Rivet => "Rivet",
             NpcKind::CtrlBand => "Band Knob",
             NpcKind::CtrlKenkenLevel => "KenKen Knob",
             NpcKind::CtrlCraReset => "CRA Reset",
@@ -241,6 +254,7 @@ impl NpcKind {
         NpcKind::Toaster, NpcKind::SpringBot, NpcKind::Roomba, NpcKind::TinyBot,
         NpcKind::RustyBot, NpcKind::SockBot,
         NpcKind::LampBot, NpcKind::HiccupBot, NpcKind::FridgeBot, NpcKind::WashBot, NpcKind::BellBot, NpcKind::MopBot,
+        NpcKind::Boombox, NpcKind::Sprocket, NpcKind::Rivet,
         NpcKind::CtrlBand, NpcKind::CtrlKenkenLevel,
         NpcKind::CtrlCraReset, NpcKind::CtrlIntroReset, NpcKind::CtrlTriggerKenken,
         NpcKind::CtrlTriggerPattern, NpcKind::CtrlTriggerBalance, NpcKind::CtrlTriggerSudoku,
@@ -303,6 +317,9 @@ pub enum SpriteType {
     WashBot,
     BellBot,
     MopBot,
+    Boombox,
+    Sprocket,
+    Rivet,
 }
 
 impl SpriteType {
@@ -320,6 +337,7 @@ impl SpriteType {
         SpriteType::Toaster, SpriteType::SpringBot, SpriteType::Roomba,
         SpriteType::TinyBot, SpriteType::RustyBot, SpriteType::SockBot,
         SpriteType::LampBot, SpriteType::HiccupBot, SpriteType::FridgeBot, SpriteType::WashBot, SpriteType::BellBot, SpriteType::MopBot,
+        SpriteType::Boombox, SpriteType::Sprocket, SpriteType::Rivet,
     ];
 
     /// Where this body's head, collar and ground line sit, so a piece of swag
@@ -441,6 +459,8 @@ pub struct Npc {
     pub pearl_hop: bool,
     /// Runs the Sock Shop (Sockbot): "Talk" opens it.
     pub sock_shop: bool,
+    /// At the wedding (Boombox, the bride, the groom): "Talk" opens the dance.
+    pub wedding: bool,
     /// True while this NPC is strolling back to its home tile after being
     /// swapped out as the player's buddy (on the same map). It walks a
     /// precomputed route stored in `pathing` via `next_route_intent`; when the
@@ -647,6 +667,12 @@ impl Npc {
         self
     }
 
+    /// Builder: this NPC is at the wedding — "Talk" opens the dance.
+    pub fn wedding(mut self) -> Self {
+        self.wedding = true;
+        self
+    }
+
     /// Hosts a minigame (Inkwell's dive, Shelly's Pearl Hop) — the world draws
     /// an attract beacon over them so a kid can see there's a game here.
     pub fn hosts_minigame(&self) -> Option<crate::sprites::attract::Beacon> {
@@ -655,6 +681,9 @@ impl Npc {
             Some(Beacon::Pearl)
         } else if self.sock_shop {
             Some(Beacon::Sock)
+        } else if self.wedding && self.kind == NpcKind::Boombox {
+            // One beacon for the wedding: on the bandleader.
+            Some(Beacon::Dance)
         } else if self.dive {
             Some(Beacon::Dive)
         } else {
@@ -718,6 +747,9 @@ impl SpriteType {
             SpriteType::WashBot => sprites::robots::draw_wash_bot(x, y, time),
             SpriteType::BellBot => sprites::robots::draw_bell_bot(x, y, time),
             SpriteType::MopBot => sprites::robots::draw_mop_bot(x, y, time),
+            SpriteType::Boombox => sprites::robots::draw_boombox(x, y, time),
+            SpriteType::Sprocket => sprites::robots::draw_sprocket(x, y, time),
+            SpriteType::Rivet => sprites::robots::draw_rivet(x, y, time),
         }
     }
 }
@@ -748,6 +780,7 @@ fn npc(home_map: &'static str, kind: NpcKind, tx: usize, ty: usize, sprite: Spri
         launch_shooter: false,
         pearl_hop: false,
         sock_shop: false,
+        wedding: false,
         homing: false,
         leaving_map: false,
     }
@@ -863,6 +896,12 @@ pub fn npcs_for_map(map_id: &'static str) -> Vec<Npc> {
             n(TinyBot,   23, 7,  S::TinyBot,   true, false, false).wandering(),
             n(RustyBot,  7, 16,  S::RustyBot,  true, false, false),
             n(SockBot,   21, 16, S::SockBot,   true, false, false).sock_shop(),
+            // The wedding, on the dance floor in the east plaza: the couple
+            // under their arch, Boombox's band beside them. Everyone stays put
+            // (it's their wedding).
+            n(Sprocket,  29, 15, S::Sprocket,  true, true,  false).wedding(),
+            n(Rivet,     31, 15, S::Rivet,     true, true,  false).wedding(),
+            n(Boombox,   36, 17, S::Boombox,   true, true,  false).wedding(),
         ],
         // The houses on Robot Land's village street, two robots in each.
         "bot_house_lamp" => vec![

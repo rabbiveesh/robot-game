@@ -771,6 +771,61 @@ impl Harness {
         );
     }
 
+    // ─── The wedding dance ─────────────────────────────
+
+    /// Walk up to someone at the wedding and talk: that starts the dance.
+    pub fn open_wedding_dance(&mut self, who: NpcKind) {
+        self.walk_to_npc(who);
+        self.interact();
+        if self.game.state == GameState::InteractionMenu {
+            self.select_option("talk");
+        }
+        assert_eq!(self.game.state, GameState::WeddingDance, "talking to {who:?} should start the dance");
+    }
+
+    pub fn dance_round(&self) -> robot_buddy_domain::logic::dance::DanceRound {
+        self.game.active_dance().expect("the dance is on").session.round.clone()
+    }
+
+    /// Tap the step buttons, as a kid would, until `steps` are picked (the
+    /// biggest button first), then tap Dance and let it play out.
+    pub fn dance_steps(&mut self, steps: u16) {
+        use robot_buddy_game::ui::dance::DanceId;
+        use robot_buddy_game::ui::UiAction;
+        let sizes = self.dance_round().step_sizes().to_vec();
+        loop {
+            let have = self.game.active_dance().unwrap().session.steps;
+            if have == steps { break; }
+            let gap = have.abs_diff(steps);
+            let n = *sizes.iter().rev().find(|&&n| n <= gap).unwrap_or(&1);
+            self.tap(UiAction::Dance(if have < steps { DanceId::More(n) } else { DanceId::Fewer(n) }));
+        }
+        self.tap(UiAction::Dance(DanceId::Go));
+        self.wait_for_dance();
+    }
+
+    /// Dance exactly the steps to your partner from where you stand.
+    pub fn dance_to_partner(&mut self) {
+        let s = &self.game.active_dance().unwrap().session;
+        let need = s.round.steps_from(s.at);
+        self.dance_steps(need);
+    }
+
+    /// Let the dance play out, until the kid can pick again or has landed.
+    pub fn wait_for_dance(&mut self) {
+        use robot_buddy_domain::logic::dance::DancePhase;
+        self.run_until(
+            |g| g.active_dance().is_some_and(|a| matches!(a.session.phase, DancePhase::Choosing | DancePhase::Won)),
+            900,
+        );
+    }
+
+    /// Let the toffees fly until Boombox calls the next dance.
+    pub fn wait_for_next_dance(&mut self) {
+        use robot_buddy_domain::logic::dance::DancePhase;
+        self.run_until(|g| g.active_dance().is_some_and(|a| a.session.phase == DancePhase::Choosing), 900);
+    }
+
     pub fn open_pearl_hop(&mut self) {
         self.walk_to_npc(NpcKind::Clam);
         self.interact();

@@ -59,6 +59,10 @@ required-features = ["screenshots"]
 name = "robot_land_demo"
 required-features = ["screenshots"]
 
+[[example]]
+name = "wedding_demo"
+required-features = ["screenshots"]
+
 [dev-dependencies]
 robot-buddy-domain = { path = "../robot-buddy-domain" }
 # Font-coverage test: parse the bundled font's cmap (ttf-parser) and walk the

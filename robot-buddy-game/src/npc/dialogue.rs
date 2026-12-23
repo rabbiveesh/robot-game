@@ -210,6 +210,21 @@ pub(crate) fn npc_dialogue_lines(npc: &Npc, rng: &mut SmallRng) -> Vec<DialogueL
             "I'm a mop. I'm scared of puddles. I know, I KNOW.",
             "If you see any water, tell me! So I can run the other way.",
         ],
+        Boombox => &[
+            "Boom-chicka-BOOM! The band is ready. Are your dancing feet ready?",
+            "I know every song there is. Well, one song. But I play it GREAT.",
+            "Turn me UP! No, wait, the bride says turn me down. Okay, a little bit up.",
+        ],
+        Sprocket => &[
+            "We're getting married! Dance with us! Everybody dance!",
+            "Do you like my veil? Fridgey made it out of a lacy oven mitt.",
+            "When you dance right up to someone, everybody throws toffees! It's tradition!",
+        ],
+        Rivet => &[
+            "I'm the groom! My top hat is very tall. I had to duck under the arch.",
+            "I'm a little nervous. When I'm nervous, my rivets rattle. Hear that?",
+            "Dance to me! Count the steps! Then catch a toffee!",
+        ],
         // Dev-control NPCs go through apply_dev_control, never this path.
         CtrlBand | CtrlKenkenLevel | CtrlCraReset | CtrlIntroReset
         | CtrlTriggerKenken | CtrlTriggerPattern | CtrlTriggerBalance

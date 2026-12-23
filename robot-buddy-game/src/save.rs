@@ -37,6 +37,9 @@ pub struct SaveData {
     pub dum_dums: u32,
     #[serde(default)]
     pub pearls: u32,
+    /// Toffees caught at the wedding. Old saves have none.
+    #[serde(default)]
+    pub toffees: u32,
     pub play_time: f32,
     pub timestamp: u64,
     #[serde(default)]
@@ -625,5 +628,20 @@ mod tests {
             "a paid dive toll means the reef intro already played");
         assert!(save.seen_intros.contains(&"trench".to_string()),
             "standing in the trench means its intro already played");
+        assert_eq!(save.toffees, 0, "old saves load from before the wedding, with no toffees");
+    }
+
+    #[test]
+    fn toffees_are_saved() {
+        let json = r#"{
+            "version": 2, "name": "Ari", "gender": "Girl",
+            "map_id": "robot_land", "player_x": 3, "player_y": 4, "player_dir": "Down",
+            "sparky_x": 3, "sparky_y": 5,
+            "dum_dums": 7, "play_time": 120.0, "timestamp": 0, "toffees": 4
+        }"#;
+        let save: SaveData = serde_json::from_str(json).unwrap();
+        assert_eq!(save.toffees, 4);
+        let back: SaveData = serde_json::from_str(&serde_json::to_string(&save).unwrap()).unwrap();
+        assert_eq!(back.toffees, 4);
     }
 }
