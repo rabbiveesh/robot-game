@@ -62,6 +62,7 @@ use robot_buddy_domain::world::movement::{
     Solidity, resolve_moves,
 };
 
+use crate::npc::voice::Say;
 use crate::audio::music::{buddy_style, Buddy, track_for_map, Cue, Track, MAX_TIRED};
 use crate::tilemap::{self, Map, TILE_SIZE};
 use crate::sprites::{self, Dir};
@@ -1865,7 +1866,7 @@ impl Game {
                 self.menu_target_name = buddy.clone();
                 self.start_dialogue(vec![DialogueLine {
                     speaker: buddy,
-                    text: "OOOOH a treasure chest! But it has a LOCK! We need to solve the puzzle to open it!".into(),
+                    text: self.buddy_says().chest(),
                 }]);
                 self.activity.pending_challenge = true;
                 self.set_state(GameState::Dialogue);
@@ -2466,7 +2467,7 @@ impl Game {
                 self.award_dum_dums(1);
                 self.start_dialogue(vec![DialogueLine {
                     speaker: self.current_buddy_name(),
-                    text: "Ooh! A shiny Dum Dum, just sitting here!".into(),
+                    text: self.buddy_says().found_dum_dum(),
                 }]);
                 self.set_state(GameState::Dialogue);
             }
@@ -2751,7 +2752,7 @@ impl Game {
                             &result.milestone, &mut self.rng,
                         );
                         let lines = match swap {
-                            Some((joined, left)) => buddy_swap_dialogue(&joined, left.as_deref(), reaction),
+                            Some((joined, left)) => buddy_swap_dialogue(&joined, left.as_deref(), &self.player_name, reaction),
                             None => reaction,
                         };
                         self.start_dialogue(lines);
@@ -2899,9 +2900,6 @@ impl Game {
         self.wardrobe.worn_by(who)
     }
 
-    /// Stable id string for the entity currently following the player. Used
-    /// downstream by random-event / dialogue systems that want to vary based
-    /// on who's tagging along.
     /// Who's tagging along, typed: Sparky or the recruited character.
     pub fn current_buddy(&self) -> Buddy {
         match self.companion.as_ref() {
@@ -2910,6 +2908,14 @@ impl Game {
         }
     }
 
+    /// Scene lines in the voice of whoever's tagging along.
+    fn buddy_says(&self) -> Say<'_> {
+        Say::new(self.current_buddy(), &self.player_name)
+    }
+
+    /// Stable id string for the entity currently following the player. Used
+    /// downstream by random-event / dialogue systems that want to vary based
+    /// on who's tagging along.
     pub fn current_buddy_id(&self) -> &str {
         match self.companion.as_ref() {
             Some(c) => c.kind.as_str(),
@@ -3467,10 +3473,7 @@ impl Game {
         if fuel_cost > 0 && self.fuel < fuel_cost {
             self.start_dialogue(vec![DialogueLine {
                 speaker: self.current_buddy_name(),
-                text: format!(
-                    "Not enough fuel for that jump, boss! It needs {fuel_cost} and we've got {}. Let's find Tank the fuel droid and do some math to top up!",
-                    self.fuel
-                ),
+                text: self.buddy_says().fuel_short(fuel_cost, self.fuel),
             }]);
             self.set_state(GameState::Dialogue);
             return;
@@ -3491,10 +3494,7 @@ impl Game {
             let need = cost - self.dum_dums;
             self.start_dialogue(vec![DialogueLine {
                 speaker: self.current_buddy_name(),
-                text: format!(
-                    "Ooh, a dive spot! The first splash in costs {}. We need {need} more — let's go find some, boss!",
-                    Currency::DumDums.count(cost),
-                ),
+                text: self.buddy_says().toll_short(&Currency::DumDums.count(cost), need),
             }]);
             self.set_state(GameState::Dialogue);
             return;
@@ -3553,7 +3553,10 @@ impl Game {
         // has played it's remembered (and persisted), so a kid who dives the
         // reef every session doesn't sit through the same speech every time.
         if secret && self.seen_intros.insert(self.map.id.to_string()) {
-            let lines = secret_entry_dialogue(self.map.id, &self.current_buddy_name());
+            let speaker = self.current_buddy_name();
+            let lines: Vec<DialogueLine> = self.buddy_says().entering(self.map.id).into_iter()
+                .map(|text| DialogueLine { speaker: speaker.clone(), text })
+                .collect();
             if !lines.is_empty() {
                 self.start_dialogue(lines);
                 self.set_state(GameState::Dialogue);
@@ -4395,41 +4398,23 @@ fn give_reaction_dialogue(
 fn buddy_swap_dialogue(
     joined: &str,
     left: Option<&str>,
+    kid_name: &str,
     mut reaction: Vec<DialogueLine>,
 ) -> Vec<DialogueLine> {
     // Each line is spoken by the character it's about — the newcomer says they
-    // want to come along, the departing buddy says their goodbye. Sparky only
-    // talks when Sparky is the one joining or leaving; he isn't even on the map
-    // when an NPC-to-NPC swap happens (e.g. Mommy hands off to Bolt), so making
-    // him narrate those would be nonsense.
-    let (join_speaker, join_text) = if joined == "sparky" {
-        ("Sparky".to_string(), "BEEP BOOP! I'm BACK, boss! Let's go adventuring!".to_string())
-    } else {
-        let name = display_name_for_buddy_id(joined);
-        (name, "Ooh, an adventure? I'd love to come along with you!".to_string())
+    // want to come along, the departing buddy says their goodbye, each in their
+    // own voice. Sparky only talks when Sparky is the one joining or leaving;
+    // he isn't even on the map when an NPC-to-NPC swap happens (e.g. Mommy
+    // hands off to Bolt), so making him narrate those would be nonsense.
+    let say = |id: &str, line: &dyn Fn(&Say) -> String| -> Option<DialogueLine> {
+        let buddy = Buddy::from_id(id)?;
+        Some(DialogueLine { speaker: buddy.name().to_string(), text: line(&Say::new(buddy, kid_name)) })
     };
-    reaction.push(DialogueLine { speaker: join_speaker, text: join_text });
-
+    reaction.extend(say(joined, &|s| s.joining()));
     if let Some(prev) = left {
-        let (leave_speaker, leave_text) = if prev == "sparky" {
-            ("Sparky".to_string(), "Heading back to Professor Gizmo to charge up! Catch ya later, boss!".to_string())
-        } else {
-            let name = display_name_for_buddy_id(prev);
-            (name, "I'll head on home now — have so much fun out there!".to_string())
-        };
-        reaction.push(DialogueLine { speaker: leave_speaker, text: leave_text });
+        reaction.extend(say(prev, &|s| s.leaving()));
     }
     reaction
-}
-
-fn display_name_for_buddy_id(id: &str) -> String {
-    if id == "sparky" { return "Sparky".into(); }
-    // Resolve the id straight to its kind — no map-roster walking, so a buddy
-    // from any map (even one added later) gets its real name. Raw id is the
-    // graceful fallback if the token is unknown.
-    npc::NpcKind::from_id(id)
-        .map(|k| k.display_name().to_string())
-        .unwrap_or_else(|| id.to_string())
 }
 
 /// Note what the attempt log needs from an action before it's applied: an
@@ -4499,47 +4484,6 @@ fn speak_challenge_feedback(cs: &ChallengeState, speaker: &str) {
     }
 }
 
-/// Flavor lines for stepping into a secret/special map, voiced by whoever's
-/// currently tagging along (`speaker`) — not always Sparky, since the player
-/// may be travelling with a recruited buddy.
-fn secret_entry_dialogue(map_id: &str, speaker: &str) -> Vec<DialogueLine> {
-    let line = |text: &str| DialogueLine { speaker: speaker.to_string(), text: text.to_string() };
-    match map_id {
-        "dream" => vec![
-            line("BZZZT! Boss! My circuits feel all tingly! Everything looks... purple?"),
-            line("Are we... dreaming? The flowers are floating! BEEP BOOP this is WEIRD!"),
-        ],
-        "doghouse" => vec![
-            line("ERROR ERROR! Visual systems reporting... BORK?! What IS this place?!"),
-            line("My display is all glitchy! I see scan lines and... is that a DOG made of CODE?!"),
-        ],
-        "grove" => vec![
-            line("Whoa boss! We just walked RIGHT THROUGH those trees! How did we do that?!"),
-            line("This place is SO pretty! And SO secret! The trees are whispering!"),
-        ],
-        "reef" => vec![
-            line("BLUB BLUB! We're UNDERWATER, boss! And I didn't even rust! Best upgrade EVER!"),
-            line("Look — coral, kelp, and is that a SHARK napping on the path? Let's go say hi!"),
-            line("See Shelly the clam? Talk to her — she'll let you FLING her at her pearl!"),
-            line("And little houses to the east! An underwater VILLAGE! Can we knock? Please please please?"),
-        ],
-        "trench" => vec![
-            line("WHOA, the deep trench! It's darker down here, boss... and look at all the glowing vents!"),
-            line("There's another Shelly down here — her pearls are worth double! The bright bubble column takes us back up."),
-        ],
-        tilemap::DOGFISH_HOUSE => vec![
-            // Only Inkwell offers a dive, so she's the one saying this — keep
-            // it voice-neutral all the same (no robot parts, no "boss").
-            line("Blub blub... wait. Is this a DOGHOUSE? Underwater? And it's all glitchy and flickery!"),
-            line("It's the Dogfish House! Hee hee! The bubble column takes us back up, right where we jumped in."),
-        ],
-        "space_hub" => vec![
-            line("3... 2... 1... BLAST OFF! WHEEEE! Boss, we're in SPACE! Actual outer SPACE!"),
-            line("Fly the rocket to a glowing pad to visit a planet! Tank the fuel droid is over there if we run low."),
-        ],
-        _ => vec![],
-    }
-}
 
 #[cfg(test)]
 mod tests {
