@@ -1,18 +1,20 @@
 //! What each NPC says when the kid walks up and talks to them: a small
-//! table of lines per NPC kind, one picked at random per chat.
+//! table of lines per NPC kind, one picked at random per chat. Mommy and
+//! the kids also have something to say about whoever's tagging along
+//! ([`buddy_remark`]), so they never talk about Sparky while he's at home.
 
 use ::rand::{Rng, rngs::SmallRng};
 
-use super::Npc;
+use super::{Body, Buddy, Npc, NpcKind};
 use crate::ui::dialogue::DialogueLine;
 
-/// One line of small talk from `npc`, picked with the seeded `rng`.
-pub(crate) fn npc_dialogue_lines(npc: &Npc, rng: &mut SmallRng) -> Vec<DialogueLine> {
+/// One line of small talk from `npc`, picked with the seeded `rng`. `buddy`
+/// is whoever's tagging along, for the NPCs who like to mention them.
+pub(crate) fn npc_dialogue_lines(npc: &Npc, buddy: Buddy, rng: &mut SmallRng) -> Vec<DialogueLine> {
     use super::NpcKind::*;
     let lines: &[&str] = match npc.kind {
         Mommy => &[
             "Hi sweetie! I'm so proud of you for exploring!",
-            "You and Sparky make the best team!",
             "I love you! Keep being amazing!",
         ],
         Sage | SageLab => &[
@@ -22,12 +24,10 @@ pub(crate) fn npc_dialogue_lines(npc: &Npc, rng: &mut SmallRng) -> Vec<DialogueL
         ],
         Kid1 => &[
             "Wanna see me do a cartwheel? Watch! ...okay I can't actually do one yet.",
-            "Sparky is SO COOL! I wish I had a robot friend!",
             "Did you know frogs can jump SUPER far? Like, really far!",
         ],
         Kid2 => &[
             "Hi... um... do you like bugs? I found a really cool one.",
-            "Sparky beeped at me and I think that means he likes me!",
             "Do you think clouds are soft? I think they're soft.",
         ],
         Shopkeeper => &[
@@ -232,6 +232,63 @@ pub(crate) fn npc_dialogue_lines(npc: &Npc, rng: &mut SmallRng) -> Vec<DialogueL
         | CtrlToggleEncounters | CtrlTriggerEncounter
         | CtrlToggleQuest | CtrlStartQuest => &["Hello there!"],
     };
+    let mut lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+    lines.extend(buddy_remark(npc.kind, buddy));
     let idx = rng.gen_range(0..lines.len());
-    vec![DialogueLine { speaker: npc.name().into(), text: lines[idx].into() }]
+    vec![DialogueLine { speaker: npc.name().into(), text: lines.swap_remove(idx) }]
+}
+
+/// What `kind` says about the buddy tagging along, if they're the sort to
+/// mention it. Nobody remarks on themselves.
+pub(crate) fn buddy_remark(kind: NpcKind, buddy: Buddy) -> Option<String> {
+    if buddy == Buddy::Npc(kind) { return None; }
+    let name = buddy.name();
+    let robot = super::voice::voice(buddy).body == Body::Robot;
+    match (kind, buddy) {
+        (NpcKind::Mommy, _) => Some(format!("You and {name} make the best team!")),
+        (NpcKind::Kid1, Buddy::Sparky) => Some("Sparky is SO COOL! I wish I had a robot friend!".into()),
+        (NpcKind::Kid1, _) if robot => Some(format!("{name} is SO COOL! I wish I had a robot friend!")),
+        (NpcKind::Kid1, _) => Some(format!("{name} goes on adventures with you?! SO COOL! Can I come next time?")),
+        (NpcKind::Kid2, Buddy::Sparky) => Some("Sparky beeped at me and I think that means he likes me!".into()),
+        (NpcKind::Kid2, _) => Some(format!("{name} waved at me and I think that means they like me!")),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mommy_and_the_kids_talk_about_whoever_is_actually_along() {
+        let tali = Buddy::Npc(NpcKind::Kid1);
+        assert_eq!(buddy_remark(NpcKind::Mommy, tali).as_deref(), Some("You and Tali make the best team!"));
+        assert_eq!(buddy_remark(NpcKind::Mommy, Buddy::Sparky).as_deref(), Some("You and Sparky make the best team!"));
+        let noa_on_echo = buddy_remark(NpcKind::Kid2, Buddy::Npc(NpcKind::Dolphin)).unwrap();
+        assert!(noa_on_echo.starts_with("Echo") && !noa_on_echo.contains("Sparky"), "{noa_on_echo}");
+        let tali_on_shark = buddy_remark(NpcKind::Kid1, Buddy::Npc(NpcKind::ReefShark)).unwrap();
+        assert!(!tali_on_shark.contains("robot"), "Chompy isn't a robot: {tali_on_shark}");
+    }
+
+    #[test]
+    fn nobody_remarks_on_themselves() {
+        for kind in [NpcKind::Mommy, NpcKind::Kid1, NpcKind::Kid2] {
+            assert_eq!(buddy_remark(kind, Buddy::Npc(kind)), None, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn no_small_talk_names_sparky_while_someone_else_is_along() {
+        use ::rand::SeedableRng;
+        let mut rng = SmallRng::seed_from_u64(42);
+        let along = Buddy::Npc(NpcKind::Kid1);
+        for &kind in NpcKind::ALL {
+            let npc = super::super::npc("overworld", kind, 0, 0, super::super::SpriteType::Mommy, true, false, false);
+            for _ in 0..30 {
+                for line in npc_dialogue_lines(&npc, along, &mut rng) {
+                    assert!(!line.text.contains("Sparky"), "{kind:?} mentions Sparky: {}", line.text);
+                }
+            }
+        }
+    }
 }

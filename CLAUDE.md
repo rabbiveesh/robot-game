@@ -93,6 +93,12 @@ robot-buddy-game/                # Bevy game (depends on domain)
                                  #   the see-through <input> over a text box (phone keyboards)
     save.rs                      # SaveBackend trait + LocalStorageBackend (prod) + InMemoryBackend (tests)
     tilemap.rs, npc.rs, session.rs, settings.rs
+    npc/voice.rs                 # each Buddy's voice card (body, what they call the kid, their noises;
+                                 #   exhaustive match) + `Say`: scene lines any buddy might speak
+                                 #   (secret-map entries, fuel/toll nudges, chests, joining/leaving)
+                                 #   are templates in that voice. Only Sparky says "boss".
+                                 #   `on_the_road`: each buddy's own chatter + what they say when
+                                 #   you talk to them while they follow (not their at-home lines).
     sprites/                     # player, robot, npcs, robots (Robot Land's broken residents),
                                  #   swag (cosmetics, per-body fit),
                                  #   attract (the "game here!" beacon over minigame hosts),

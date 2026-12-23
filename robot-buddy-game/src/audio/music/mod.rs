@@ -169,12 +169,7 @@ impl Style {
     }
 }
 
-/// Whoever's tagging along: Sparky, or a character the kid recruited with a Dum Dum.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Buddy {
-    Sparky,
-    Npc(NpcKind),
-}
+pub use crate::npc::Buddy;
 
 /// Each buddy's style. The match names every character with no catch-all, so a new
 /// character doesn't compile until someone decides how they play.

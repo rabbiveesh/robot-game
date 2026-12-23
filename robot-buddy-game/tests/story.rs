@@ -3321,6 +3321,42 @@ fn diving_into_the_reef_costs_dum_dums() {
 }
 
 #[test]
+fn a_recruited_buddy_says_the_scene_lines_in_their_own_voice() {
+    use robot_buddy_game::input::KeyCode;
+    use robot_buddy_game::tilemap::Map;
+    use robot_buddy_game::npc as npc_mod;
+
+    let mut h = Harness::new(11);
+    h.start_dev_game();
+    h.game.map = Map::overworld();
+    h.game.npcs = npc_mod::npcs_for_map("overworld");
+    h.game.npcs_offstage.clear();
+    snap_player(&mut h, 17, 16);
+    h.bring_buddy(NpcKind::Dolphin, "reef");
+    let kid = h.game.player_name.clone();
+
+    // Too few Dum Dums for the dive: Echo turns us back, not Sparky's words.
+    h.game.dum_dums = 1;
+    h.hold(KeyCode::Up);
+    h.advance(24);
+    let nudge = h.game.dialogue_lines();
+    let (speaker, text) = nudge.first().expect("a nudge about the toll");
+    assert_eq!(speaker, "Echo", "whoever's along gives the nudge");
+    assert!(!text.to_lowercase().contains("boss"), "only Sparky says boss: {text}");
+    assert!(text.contains(&kid), "Echo calls the kid by name: {text}");
+    h.finish_dialogue();
+
+    // Paid up, the reef is home to her: no "I didn't even rust!".
+    snap_player(&mut h, 17, 16);
+    h.game.dum_dums = 10;
+    h.step_through_portal(KeyCode::Up, "reef");
+    let entry = h.game.dialogue_lines();
+    let (speaker, text) = entry.first().expect("a reef entry beat");
+    assert_eq!(speaker, "Echo");
+    assert!(text.starts_with("Eee-eee!") && !text.contains("rust"), "Echo sounds like Echo: {text}");
+}
+
+#[test]
 fn solving_the_reef_shark_opens_the_passage() {
     use robot_buddy_game::input::KeyCode;
     use robot_buddy_game::tilemap::Map;

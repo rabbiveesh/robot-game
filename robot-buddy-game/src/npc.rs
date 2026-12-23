@@ -6,7 +6,31 @@ use crate::game::Entity;
 use crate::sprites::{self, Dir};
 
 mod dialogue;
+pub mod voice;
+
+/// Whoever's tagging along: Sparky, or a character the kid recruited with a Dum Dum.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Buddy {
+    Sparky,
+    Npc(NpcKind),
+}
+
+impl Buddy {
+    /// From a stable id: "sparky", or an `NpcKind::as_str()`.
+    pub fn from_id(id: &str) -> Option<Buddy> {
+        if id == "sparky" { return Some(Buddy::Sparky); }
+        NpcKind::from_id(id).map(Buddy::Npc)
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Buddy::Sparky => "Sparky",
+            Buddy::Npc(kind) => kind.display_name(),
+        }
+    }
+}
 pub(crate) use dialogue::npc_dialogue_lines;
+use voice::Body;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum NpcKind {
