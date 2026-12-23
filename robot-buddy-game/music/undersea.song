@@ -1,5 +1,5 @@
-; Pearl Deep: The reef, the trench and the dive. Slow and floaty, with bubbling echoes.
-; Original music for Robot Buddy Adventure.
+; Pearl Deep: Deep, quiet and a little lonely, with a hopeful lift.
+; Built on the motif cells. Original music for Robot Buddy Adventure.
 
 [song]
 title = Pearl Deep
@@ -10,23 +10,23 @@ loop = yes
 meter = 4/4
 
 [chords]
-| Am | D | Am | D | F | Em | Dm | E |
+| Am | Em | Am D | Em | F | Dm | Dm G | E |
 
 [instruments]
 flute    : tri | vol 9 13 15 | 14 | vib delay=10 depth=18 speed=5       ; a flute: the triangle, up high
 pulse1 = flute
 
 [pulse1]
-v12 @i flute o5 e4. o5 a8 o5 b2 | o5 a4 o5 f+4 o5 d2 | o5 e4. o5 a8 o6 c4 o5 b4 | o5 a2. r4 |   ; 1-4
-o6 c4. o5 b8 o5 a4 o5 f4 | o5 g4. o5 f+8 o5 e4 o4 b4 | o5 a4. o5 g8 o5 f4 o5 d4 | o5 e2. r4 |   ; 5-8
+v12 @i flute o5 e4 o5 a4 o5 b8 o6 c8 o5 b4 | o5 g2 o5 e2 | o5 e4 o5 a4 o5 b8 o6 c8 o6 d4 | o6 e2 o5 b2 |   ; 1-4
+o6 c4 o5 b8 o5 a8 o5 g4 o5 e4 | o5 f4 o5 e8 o5 d8 o5 c2 | o5 d4 o5 e8 o5 f8 o5 a4 o5 g4 | o5 e1 |   ; 5-8
 
 [pulse2]
-v5 @0 o4 a8 o5 c8 o5 e8 o5 a8 o5 e8 o5 c8 o4 a8 o5 c8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o4 a8 o5 c8 o5 e8 o5 a8 o5 e8 o5 c8 o4 a8 o5 c8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 |   ; 1-4
-o5 f8 o5 a8 o6 c8 o6 f8 o6 c8 o5 a8 o5 f8 o5 a8 | o5 e8 o5 g8 o5 b8 o6 e8 o5 b8 o5 g8 o5 e8 o5 g8 | o5 d8 o5 f8 o5 a8 o6 d8 o5 a8 o5 f8 o5 d8 o5 f8 | o5 e8 o5 a-8 o5 b8 o6 e8 o5 b8 o5 a-8 o5 e8 o5 a-8 |   ; 5-8
+v5 @0 o3 a8 o4 c8 o4 e8 o4 a8 o4 e8 o4 c8 o3 a8 o4 c8 | o4 e8 o4 g8 o4 b8 o5 e8 o4 b8 o4 g8 o4 e8 o4 g8 | o3 a8 o4 c8 o4 e8 o4 a8 o4 d8 o4 f+8 o4 a8 o5 d8 | o4 e8 o4 g8 o4 b8 o5 e8 o4 b8 o4 g8 o4 e8 o4 g8 |   ; 1-4
+o4 f8 o4 a8 o5 c8 o5 f8 o5 c8 o4 a8 o4 f8 o4 a8 | o4 d8 o4 f8 o4 a8 o5 d8 o4 a8 o4 f8 o4 d8 o4 f8 | o4 d8 o4 f8 o4 a8 o5 d8 o4 g8 o4 b8 o5 d8 o5 g8 | o4 e8 o4 a-8 o4 b8 o5 e8 o4 b8 o4 a-8 o4 e8 o4 a-8 |   ; 5-8
 
 [triangle]
- o1 a1 | o2 d1 | o1 a1 | o2 d1 |   ; 1-4
-o2 f1 | o2 e1 | o2 d1 | o2 e1 |   ; 5-8
+ o1 a1 | o2 e1 | o1 a2 o2 d2 | o2 e1 |   ; 1-4
+o2 f1 | o2 d1 | o2 d2 o2 g2 | o2 e1 |   ; 5-8
 
 [noise]
  r1 | r1 | r1 | r1 |   ; 1-4

@@ -100,14 +100,16 @@ impl Track {
         const MAJOR: [u8; 5] = [0, 2, 4, 7, 9];
         const MINOR: [u8; 5] = [0, 3, 5, 7, 10];
         match self {
-            Track::Title | Track::Hooray => (72, MAJOR),
+            Track::Title => (70, MAJOR),
+            Track::Hooray => (72, MAJOR),
             Track::Overworld => (67, MAJOR),
             Track::Home | Track::Playtime => (77, MAJOR),
-            Track::RobotLand | Track::Thinking => (74, MAJOR),
+            Track::Thinking => (74, MAJOR),
+            // Mischief's D minor and Onward's D major both: no F or F#.
+            Track::RobotLand => (74, [0, 2, 5, 7, 9]),
             Track::Undersea => (69, MINOR),
-            Track::Space => (76, MINOR),
-            Track::Mystery => (72, MINOR),
-            // D freygish: D F# G A C, the hora's own colour.
+            Track::Space => (76, MAJOR),
+            Track::Mystery => (75, MINOR),
             Track::Wedding => (74, [0, 4, 5, 7, 10]),
         }
     }

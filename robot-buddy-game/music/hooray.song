@@ -1,5 +1,5 @@
-; Hooray!: A quest is done. A short fanfare, then the place's music comes back.
-; Original music for Robot Buddy Adventure.
+; Hooray!: Victory: bright brass leaping to the high E. Plays once.
+; Built on the motif cells. Original music for Robot Buddy Adventure.
 
 [song]
 title = Hooray!
@@ -10,20 +10,20 @@ loop = no
 meter = 4/4
 
 [chords]
-| C | F G | C |
+| C | F C | C F | G C |
 
 [instruments]
 lead     : vol 15 14 13 12 | 11 | duty 1 | vib delay=12 depth=15 speed=5.5   ; bright adventuring lead
 pulse1 = lead
 
 [pulse1]
-v13 @i lead o5 c8 o5 e8 o5 g8 o6 c8 o6 e4. r8 | o6 f8 r8 o6 d8 r8 o5 b8 o6 c8 o6 d4 | o6 c2. r4 |   ; 1-3
+v13 @i lead o5 g4 o6 c8. o5 g16 o6 e4 o6 d8 o6 c8 | o5 a8 o6 c8 o5 g8 o5 e8 o5 g2 | o5 g4 o6 c8. o5 g16 o6 f4 o6 e8 o6 d8 | o6 c8 o6 d8 o6 e8 o5 b8 o6 c2 |   ; 1-4
 
 [pulse2]
-v8 @2 o4 g8 o5 c8 o5 e8 o5 g8 o6 c4. r8 | o5 a8 r8 o6 c8 r8 o5 g8 o5 a8 o5 b4 | o5 e2. r4 |   ; 1-3
+v7 @2 r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {c e g}8 | r8 o4 {f a >c}8 r8 o4 {f a >c}8 r8 o4 {c e g}8 r8 o4 {c e g}8 | r8 o4 {c e g}8 r8 o4 {c e g}8 r8 o4 {f a >c}8 r8 o4 {f a >c}8 | r8 o4 {g b >d}8 r8 o4 {g b >d}8 r8 o4 {c e g}8 r8 o4 {c e g}8 |   ; 1-4
 
 [triangle]
- o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 | o2 f8 o2 f8 o2 f8 o2 f8 o2 g8 o2 g8 o2 g8 o2 g8 | o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 o2 c8 |   ; 1-3
+ o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 | o2 f8 o3 f8 o2 f8 o3 f8 o2 c8 o3 c8 o2 c8 o3 c8 | o2 c8 o3 c8 o2 c8 o3 c8 o2 f8 o3 f8 o2 f8 o3 f8 | o2 g8 o3 g8 o2 g8 o3 g8 o2 c8 o3 c8 o2 c8 o3 c8 |   ; 1-4
 
 [noise]
-v10 k8 s8 k8 s8 k4 s8 s8 | k4 s4 k8 s8 s16 s16 s16 s16 | k1 |   ; 1-3
+v10 k8 s8 k8 s8 k4 s8 s8 | k4 s4 k8 s8 s16 s16 s16 s16 | k8 s8 k8 s8 k4 s8 s8 | k4 s4 k8 s8 s16 s16 s16 s16 |   ; 1-4

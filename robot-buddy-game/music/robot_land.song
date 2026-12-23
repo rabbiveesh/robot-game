@@ -1,5 +1,5 @@
-; Gears and Giggles: Robot Land. Clockwork, staccato and a little silly, like its residents.
-; Original music for Robot Buddy Adventure.
+; Gears and Giggles: Mischief, tiptoeing round the factory, then Onward in D.
+; Built on the motif cells. Original music for Robot Buddy Adventure.
 
 [song]
 title = Gears and Giggles
@@ -10,30 +10,30 @@ loop = yes
 meter = 4/4
 
 [chords]
-| D | C | D | C | G | A | D | A |
-| D | C | D | C | G | A | D | A |
+| Dm | A | Dm Gm | A Dm | D | A7 D | D G | A D |
+| D | G | D | A | Dm | A | Dm Gm | A Dm |
 
 [instruments]
 blip     : vol 15 12 9 7 | 6 | duty 0                                      ; a thin robot blip
 pulse1 = blip
 
 [pulse1]
-v12 @i blip o5 d16 r16 o5 f+16 r16 o5 a8 r8 o5 a16 o5 a-16 o5 a16 r16 o6 d8 r8 | o6 c16 r16 o5 g16 r16 o5 e8 r8 o5 e16 o5 e-16 o5 e16 r16 o5 c8 r8 | o5 d16 r16 o5 f+16 r16 o5 a8 r8 o5 b16 o5 a16 o5 f+16 r16 o5 d8 r8 | o5 e8 o5 g8 o6 c8 o5 b16 o6 c16 r8 o5 g8 o5 e4 |   ; 1-4
-o4 b8 o5 d8 o5 g8 r8 o5 g16 o5 f+16 o5 g16 o5 a16 o5 b4 | o6 c+8 r8 o5 a8 r8 o5 e8 r8 o5 c+8 r8 | o5 d16 o5 e16 o5 f+16 o5 g16 o5 a16 o5 b16 o6 c16 o6 c+16 o6 d4 r4 | o5 a16 r16 o5 a16 r16 o5 a-16 o5 a16 r8 o5 e4 r4 |   ; 5-8
-o5 d16 r16 o5 f+16 r16 o5 a8 r8 o5 a16 o5 a-16 o5 a16 r16 o6 d8 r8 | o6 c16 r16 o5 g16 r16 o5 e8 r8 o5 e16 o5 e-16 o5 e16 r16 o5 c8 r8 | o5 d16 r16 o5 f+16 r16 o5 a8 r8 o5 b16 o5 a16 o5 f+16 r16 o5 d8 r8 | o5 e8 o5 g8 o6 c8 o5 b16 o6 c16 r8 o5 g8 o5 e4 |   ; 9-12
-o4 b8 o5 d8 o5 g8 r8 o5 g16 o5 f+16 o5 g16 o5 a16 o5 b4 | o6 c+8 r8 o5 a8 r8 o5 e8 r8 o5 c+8 r8 | o6 f+8 o6 e8 o6 d8 o5 a8 o5 f+8 o5 e8 o5 d4 | r4 o4 a16 r16 o4 a16 r16 o5 c+8 o5 e8 o5 g4 |   ; 13-16
+v12 @i blip o5 d16 r16 o5 f16 r16 o5 a8 o5 a-8 o5 a8 r8 o6 d8 r8 | o5 c+8 o5 d8 o5 e8 o5 c+8 o4 a4 r4 | o5 d16 r16 o5 f16 r16 o5 a8 o5 a-8 o5 a8 r8 o5 b-8 r8 | o5 a8 o5 g8 o5 f8 o5 e8 o5 d4 r4 |   ; 1-4
+o4 a8. o4 b16 o5 c+8. o5 d16 o5 f+4 o5 e8. o5 d16 | o5 c+8 o4 a8 o4 e8 o4 g8 o4 f+2 | o4 a8. o4 b16 o5 c+8. o5 d16 o5 g4 o5 f+8. o5 e16 | o5 f+8 o5 e8 o5 c+8 o5 e8 o5 d2 |   ; 5-8
+o5 d8 o5 d8 o5 f+8 o5 d8 o5 a8 o5 a8 o5 f+8 o5 a8 | o5 g8 o5 g8 o5 e8 o5 g8 o5 b4 o5 a4 | o5 f+8 o5 f+8 o5 d8 o5 f+8 o5 a8 o5 g8 o5 f+8 o5 e8 | o5 e8 o5 f+8 o5 e8 o5 c+8 o4 a2 |   ; 9-12
+o5 d16 r16 o5 f16 r16 o5 a8 o5 a-8 o5 a8 r8 o6 d8 r8 | o5 c+8 o5 d8 o5 e8 o5 c+8 o4 a4 r4 | o5 d16 r16 o5 f16 r16 o5 a8 o5 a-8 o5 a8 r8 o5 b-8 r8 | o5 a8 o5 g8 o5 f8 o5 e8 o5 d4 r4 |   ; 13-16
 
 [pulse2]
-v5 @0 o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o5 c8 o5 e8 o5 g8 o6 c8 o5 g8 o5 e8 o5 c8 o5 e8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o5 c8 o5 e8 o5 g8 o6 c8 o5 g8 o5 e8 o5 c8 o5 e8 |   ; 1-4
-o5 g8 o5 b8 o6 d8 o6 g8 o6 d8 o5 b8 o5 g8 o5 b8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 |   ; 5-8
-o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o5 c8 o5 e8 o5 g8 o6 c8 o5 g8 o5 e8 o5 c8 o5 e8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o5 c8 o5 e8 o5 g8 o6 c8 o5 g8 o5 e8 o5 c8 o5 e8 |   ; 9-12
-o5 g8 o5 b8 o6 d8 o6 g8 o6 d8 o5 b8 o5 g8 o5 b8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 |   ; 13-16
+v5 @0 o5 d8 o5 f8 o5 a8 o6 d8 o5 a8 o5 f8 o5 d8 o5 f8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 | o5 d8 o5 f8 o5 a8 o6 d8 o5 g8 o5 b-8 o6 d8 o6 g8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 d8 o5 f8 o5 a8 o6 d8 |   ; 1-4
+o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o4 a8 o5 c+8 o5 e8 o5 g8 o5 d8 o5 f+8 o5 a8 o6 d8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 g8 o5 b8 o6 d8 o6 g8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 d8 o5 f+8 o5 a8 o6 d8 |   ; 5-8
+o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o5 g8 o5 b8 o6 d8 o6 g8 o6 d8 o5 b8 o5 g8 o5 b8 | o5 d8 o5 f+8 o5 a8 o6 d8 o5 a8 o5 f+8 o5 d8 o5 f+8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 |   ; 9-12
+o5 d8 o5 f8 o5 a8 o6 d8 o5 a8 o5 f8 o5 d8 o5 f8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 e8 o5 c+8 o4 a8 o5 c+8 | o5 d8 o5 f8 o5 a8 o6 d8 o5 g8 o5 b-8 o6 d8 o6 g8 | o4 a8 o5 c+8 o5 e8 o5 a8 o5 d8 o5 f8 o5 a8 o6 d8 |   ; 13-16
 
 [triangle]
- o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 |   ; 1-4
-o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 |   ; 5-8
-o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 o2 c8 o3 c8 |   ; 9-12
-o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 |   ; 13-16
+ o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 g8 o3 g8 o2 g8 o3 g8 | o1 a8 o2 a8 o1 a8 o2 a8 o2 d8 o3 d8 o2 d8 o3 d8 |   ; 1-4
+o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 g8 o3 g8 o2 g8 o3 g8 | o1 a8 o2 a8 o1 a8 o2 a8 o2 d8 o3 d8 o2 d8 o3 d8 |   ; 5-8
+o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 o2 g8 o3 g8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 |   ; 9-12
+o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 o2 d8 o3 d8 | o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 o1 a8 o2 a8 | o2 d8 o3 d8 o2 d8 o3 d8 o2 g8 o3 g8 o2 g8 o3 g8 | o1 a8 o2 a8 o1 a8 o2 a8 o2 d8 o3 d8 o2 d8 o3 d8 |   ; 13-16
 
 [noise]
 v8 k8 h8 s8 h8 k8 h8 s8 h16 h16 | k8 h8 s8 h8 k8 k8 s8 h8 | k8 h8 s8 h8 k8 h8 s8 h16 h16 | k8 h8 s8 h8 k8 k8 s8 h8 |   ; 1-4
