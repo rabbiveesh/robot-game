@@ -351,10 +351,8 @@ mod live {
 
     impl Live {
         pub fn start() -> Live {
-            // The page's AudioContext starts suspended until the kid first taps or
-            // presses a key (autoplay policy); web.rs resumes it then.
-            #[cfg(target_arch = "wasm32")]
-            crate::web::resume_audio_on_gesture();
+            // On web the page's AudioContext starts suspended until the kid first taps
+            // or presses a key (autoplay policy); index.html resumes it then.
             match AudioManager::<DefaultBackend>::new(AudioManagerSettings::default()) {
                 Ok(mut m) => {
                     let handle = m.play(LiveSoundData::new()).ok();

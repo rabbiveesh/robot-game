@@ -36,6 +36,24 @@
             document.addEventListener("click", (e) => {
                 if (!(e.target instanceof HTMLInputElement)) canvas.focus();
             });
+            // Autoplay policy: an AudioContext made before the kid's first tap or
+            // key starts suspended, and the music makes its context on the title
+            // screen. Remember every context and resume them on each tap or key.
+            // This must run before the import: the generated robot-buddy-game.js
+            // keeps its own reference to AudioContext when it loads, so a wrapper
+            // installed later (from Rust) is never the one it calls.
+            const audioContexts = [];
+            const NativeAudioContext = window.AudioContext || window.webkitAudioContext;
+            if (NativeAudioContext) {
+                window.AudioContext = class extends NativeAudioContext {
+                    constructor(...args) { super(...args); audioContexts.push(this); }
+                };
+                const wake = () => audioContexts.forEach((c) => {
+                    if (c.state === "suspended") c.resume().catch(() => {});
+                });
+                for (const ev of ["pointerdown", "keydown", "touchend"])
+                    document.addEventListener(ev, wake, true);
+            }
             import("./robot-buddy-game.js")
                 .then((m) => m.default())
                 .catch((e) => {
