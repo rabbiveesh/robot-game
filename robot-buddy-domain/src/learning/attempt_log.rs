@@ -18,7 +18,8 @@ use crate::types::{CraStage, Operation, SubSkill};
 /// 300KB of save per kid.
 pub const MAX_ATTEMPTS: usize = 1000;
 
-/// What "Show me" put on screen.
+/// What "Show me" put on screen (or a miss: the workspace comes out on its
+/// own after a wrong answer on a sum it fits).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Help {
@@ -95,7 +96,8 @@ pub struct AttemptRecord {
     /// Ended solved (rather than taught).
     pub correct: bool,
     pub help: Help,
-    /// When Show me was pressed, ms after the question appeared.
+    /// When Show me was pressed, or the workspace came out after a miss, ms
+    /// after the question appeared.
     pub help_ms: Option<u32>,
     pub told_me: bool,
     pub workspace: Option<WorkspaceUse>,

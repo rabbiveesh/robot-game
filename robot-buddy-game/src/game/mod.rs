@@ -2199,6 +2199,12 @@ impl Game {
                 }
             }
 
+            // A miss on a sum the counters fit brings them out, whatever the
+            // kid's stage: build it, then have another go.
+            if ac.state.attempts > tries_before && ac.state.correct != Some(true) {
+                open_workspace_after_miss(ac, &mut self.rng, &mut self.events, &buddy, self.game_time);
+            }
+
             // Each try reaches the band: a miss runs the buddy's battery down
             // a notch (the band thins), a right answer charges it full.
             if ac.state.attempts > tries_before {
@@ -4485,6 +4491,32 @@ fn open_concrete_workspace(
     }
     let Some(ws) = ui::concrete::Workspace::for_challenge(&ac.challenge, rng) else { return false };
     audio::tts::speak(buddy, ui::concrete::intro_line(&ws));
+    events.push(GameEvent::ManipulativeOpened { kind: ws.session.puzzle.kind });
+    ac.workspace = Some(ws);
+    true
+}
+
+/// A miss: put the hands-on workspace out without waiting for "Show me", at
+/// any CRA stage, when the problem fits the ten-frames and it isn't out
+/// already. A miss that used up the last try gets one more go with it.
+fn open_workspace_after_miss(
+    ac: &mut ActiveChallenge,
+    rng: &mut SmallRng,
+    events: &mut Vec<GameEvent>,
+    buddy: &str,
+    game_time: f32,
+) -> bool {
+    if ac.workspace.is_some() {
+        return false;
+    }
+    let Some(ws) = ui::concrete::Workspace::for_challenge(&ac.challenge, rng) else { return false };
+    ac.state = challenge_reducer(ac.state.clone(), ChallengeAction::HandsOn);
+    if ac.state.phase != Phase::Feedback {
+        return false;
+    }
+    // The attempt log times the workspace's use from here.
+    ac.help_at.get_or_insert(game_time);
+    audio::tts::speak(buddy, &format!("Hmm, not quite! {}", ui::concrete::intro_line(&ws)));
     events.push(GameEvent::ManipulativeOpened { kind: ws.session.puzzle.kind });
     ac.workspace = Some(ws);
     true
