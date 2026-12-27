@@ -68,6 +68,9 @@ pub enum ChallengeAction {
     Retry,
     TeachingComplete,
     ShowMe,
+    /// The game brought out the hands-on counters itself, after a miss (see
+    /// [`challenge_reducer`]).
+    HandsOn,
     TellMe,
     VoiceListenStart,
     VoiceResult { number: Option<i32>, confidence: f64 },
@@ -144,6 +147,29 @@ pub fn challenge_reducer(state: ChallengeState, action: ChallengeAction) -> Chal
                 render_hint: RenderHint { cra_stage: lower, ..state.render_hint },
                 hint_used: true,
                 hint_level: state.hint_level + 1,
+                ..state
+            }
+        }
+
+        // After a miss the game puts the counters out without being asked:
+        // the kid sees Concrete, but no hint is counted against them. A miss
+        // that used up the last try gets one more go, now with the counters
+        // to build it. Anything but a fresh miss leaves the state alone.
+        ChallengeAction::HandsOn => {
+            let missed = state.phase == Phase::Feedback
+                || (state.phase == Phase::Teaching && state.correct == Some(false) && !state.told_me);
+            if !missed {
+                return state;
+            }
+            ChallengeState {
+                phase: Phase::Feedback,
+                correct: None,
+                max_attempts: state.max_attempts.max(state.attempts + 1),
+                feedback: Some(DisplaySpeech {
+                    display: "Hmm, not quite! Let's build it!".into(),
+                    speech: "Hmm, not quite! Let's build it!".into(),
+                }),
+                render_hint: RenderHint { cra_stage: CraStage::Concrete, ..state.render_hint },
                 ..state
             }
         }
@@ -311,6 +337,40 @@ mod tests {
         let s = challenge_reducer(s, ChallengeAction::ShowMe);
         assert!(s.hint_used);
         assert_eq!(s.render_hint.cra_stage, CraStage::Concrete);
+    }
+
+    #[test]
+    fn hands_on_after_a_miss_shows_concrete_without_counting_a_hint() {
+        let s = challenge_reducer(state(), ChallengeAction::AnswerSubmitted { answer: 5 });
+        let s = challenge_reducer(s, ChallengeAction::HandsOn);
+        assert_eq!(s.phase, Phase::Feedback);
+        assert_eq!(s.render_hint.cra_stage, CraStage::Concrete);
+        assert!(!s.hint_used, "the kid didn't ask");
+        assert_eq!(s.max_attempts, 2, "a try was still left; none added");
+    }
+
+    #[test]
+    fn hands_on_after_the_last_miss_gives_one_more_go() {
+        let mut s = state();
+        s.max_attempts = 1;
+        let s = challenge_reducer(s, ChallengeAction::AnswerSubmitted { answer: 5 });
+        assert_eq!(s.phase, Phase::Teaching);
+        let s = challenge_reducer(s, ChallengeAction::HandsOn);
+        assert_eq!(s.phase, Phase::Feedback);
+        assert_eq!(s.correct, None);
+        let s = challenge_reducer(s, ChallengeAction::AnswerSubmitted { answer: 7 });
+        assert_eq!(s.phase, Phase::Complete);
+        assert_eq!(s.correct, Some(true));
+        assert!(s.reward.is_none(), "a retry still pays nothing");
+    }
+
+    #[test]
+    fn hands_on_does_nothing_without_a_fresh_miss() {
+        let s = challenge_reducer(state(), ChallengeAction::HandsOn);
+        assert_eq!(s.phase, Phase::Presented);
+        assert_eq!(s.render_hint.cra_stage, CraStage::Abstract);
+        let told = challenge_reducer(state(), ChallengeAction::TellMe);
+        assert_eq!(challenge_reducer(told, ChallengeAction::HandsOn).phase, Phase::Teaching);
     }
 
     #[test]

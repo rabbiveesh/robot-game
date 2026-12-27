@@ -128,7 +128,7 @@ impl ChallengeView {
             return vec![];
         }
         let mut b: Vec<_> = (0..self.choices.len()).map(ChallengeId::Choice).collect();
-        if !self.hint_used {
+        if !self.hint_used && !self.hands_on {
             b.push(ChallengeId::ShowMe);
         }
         b.push(ChallengeId::TellMe);
@@ -231,8 +231,11 @@ fn spawn_answering(p: &mut ChildSpawner, v: &ChallengeView) {
     let solved = complete && v.correct == Some(true);
 
     p.spawn(kit::fitted_squeezed(v.question.clone(), 42.0, 16.0, WHITE, Justify::Center));
-    if v.hint_used {
-        if v.hands_on { workspace(p) } else { visual(p, v) }
+    // The workspace can come out on a miss without Show me being pressed.
+    if v.hands_on {
+        workspace(p)
+    } else if v.hint_used {
+        visual(p, v)
     }
     // While the kid is answering, the feedback line is always there — empty
     // until they miss — so "Hmm, not quite!" appearing can't shove the answer
@@ -282,8 +285,8 @@ fn spawn_answering(p: &mut ChildSpawner, v: &ChallengeView) {
             ..default()
         };
         p.spawn(row).with_children(|p| {
-            // Show me — available until the visual is displayed.
-            if !v.hint_used {
+            // Show me — available until the visual or workspace is out.
+            if !v.hint_used && !v.hands_on {
                 scaffold(p, ChallengeId::ShowMe, "Show me", SCAFFOLD_BG, SCAFFOLD_TXT);
             }
             scaffold(p, ChallengeId::TellMe, "Tell me", SCAFFOLD_DIM, SCAFFOLD_TXT_DIM);

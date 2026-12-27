@@ -3531,9 +3531,17 @@ fn rocket_jumps_burn_fuel_and_the_depot_refills() {
 /// Talk to Sparky at band 2 (small + and −, ten-frame territory). Every
 /// operation starts at the Concrete stage on a fresh profile.
 fn sparky_small_challenge(h: &mut Harness) {
-    use robot_buddy_game::input::KeyCode;
+    sparky_small_challenge_for(h, |_| {});
+}
+
+/// The same, for a kid whose profile `setup` adjusts first.
+fn sparky_small_challenge_for(
+    h: &mut Harness,
+    setup: impl FnOnce(&mut robot_buddy_domain::learning::learner_profile::LearnerProfile),
+) {
     h.start_dev_game();
     h.game.profile.math_band = 2;
+    setup(&mut h.game.profile);
     h.hold(KeyCode::Right); // face Sparky (seed 0 rolls a challenge on talk)
     h.interact();
     h.select_option("talk");
@@ -3612,6 +3620,73 @@ fn the_dev_bench_cycles_through_each_manipulative() {
 }
 
 // ─── The attempt log: what a parent's export will show ─────
+
+/// A kid the game rates past the hands-on stage for small sums.
+fn past_the_hands_on_stage(p: &mut robot_buddy_domain::learning::learner_profile::LearnerProfile) {
+    use robot_buddy_domain::types::{CraStage, Operation};
+    for op in [Operation::Add, Operation::Sub] {
+        p.cra_stages.insert(op, CraStage::Abstract);
+    }
+}
+
+fn show_me_is_offered(h: &Harness) -> bool {
+    use robot_buddy_game::ui::challenge::ChallengeId;
+    let views = h.game.ui_views(common::SCREEN);
+    views.challenge.expect("a challenge is up").buttons().contains(&ChallengeId::ShowMe)
+}
+
+use robot_buddy_domain::types::Phase;
+
+#[test]
+fn a_miss_on_a_small_sum_brings_out_the_counters_at_any_stage() {
+    let mut h = Harness::new(0);
+    sparky_small_challenge_for(&mut h, past_the_hands_on_stage);
+    assert!(h.game.challenge_workspace().is_none(), "nothing out before the kid tries");
+
+    let mark = h.mark();
+    h.advance(30);
+    press_a_wrong_answer(&mut h);
+    assert!(h.game.challenge_workspace().is_some(),
+        "a wrong answer on a sum the ten-frames fit puts the counters out");
+    assert!(h.events_since(mark).iter().any(|e| matches!(e, GameEvent::ManipulativeOpened { .. })));
+    assert!(!show_me_is_offered(&h), "the counters are already out");
+
+    h.build_the_model();
+    h.answer_correctly();
+    h.wait_until(|g| g.state == GameState::Playing);
+    let r = &h.game.attempt_log.records()[0];
+    assert_eq!(r.help, robot_buddy_domain::learning::attempt_log::Help::Workspace);
+    assert!(r.help_ms.is_some(), "timed from when the counters came out");
+    assert!(r.workspace.as_ref().is_some_and(|w| w.built_ms.is_some()));
+    assert!(!r.first_try_correct());
+}
+
+#[test]
+fn a_miss_on_the_last_try_still_gets_a_go_with_the_counters() {
+    let mut h = Harness::new(0);
+    // Where fast taps or frustration leave it: one miss and it's taught.
+    sparky_small_challenge_for(&mut h, |p| p.wrongs_before_teach = 1);
+    press_a_wrong_answer(&mut h);
+    assert!(h.game.challenge_workspace().is_some());
+    assert_eq!(h.game.challenge_phase(), Some(Phase::Feedback), "not straight to the answer");
+
+    h.build_the_model();
+    h.answer_correctly();
+    h.wait_until(|g| g.state == GameState::Playing);
+    assert!(h.game.attempt_log.records()[0].correct);
+}
+
+#[test]
+fn a_second_miss_with_the_counters_out_goes_on_as_before() {
+    let mut h = Harness::new(0);
+    sparky_small_challenge(&mut h);
+    press_a_wrong_answer(&mut h);
+    assert!(h.game.challenge_workspace().is_some());
+    h.advance(5);
+    press_a_wrong_answer(&mut h);
+    assert_eq!(h.game.challenge_phase(), Some(Phase::Teaching),
+        "the counters come out once; the next miss is taught");
+}
 
 fn press_a_wrong_answer(h: &mut Harness) {
     use robot_buddy_game::input::KeyCode;
